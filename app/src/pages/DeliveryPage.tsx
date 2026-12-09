@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   Download,
-  ExternalLink,
   FileText,
   RefreshCw,
 } from 'lucide-react';
@@ -29,7 +28,6 @@ export const DeliveryPage: React.FC<DeliveryPageProps> = ({
   workspace,
   issues,
   onUpdateReflection,
-  onUpdateClassroomUrl,
   onReviewActivity,
 }) => {
   const ucSvgRef = useRef<SVGSVGElement>(null);
@@ -180,7 +178,7 @@ export const DeliveryPage: React.FC<DeliveryPageProps> = ({
             <div>
               <h2 className="text-base font-bold text-[#0F172A]">Atividade concluída</h2>
               <p className="mt-1 text-xs text-slate-700 max-w-2xl">
-                Seu relatório de modelagem UML está pronto. Revise o documento, faça o download e envie o arquivo na atividade correspondente do Google Classroom antes do encerramento da aula.
+                Seu relatório de modelagem UML está pronto. Revise o documento abaixo e faça o download do arquivo PDF.
               </p>
             </div>
           </div>
@@ -212,31 +210,6 @@ export const DeliveryPage: React.FC<DeliveryPageProps> = ({
             <ArrowLeft className="h-4 w-4" />
             Revisar atividade
           </button>
-
-          <a
-            href={workspace.classroomUrl || 'https://classroom.google.com/'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded bg-[#0F172A] px-4 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
-          >
-            <ExternalLink className="h-4 w-4" />
-            Acessar Google Classroom
-          </a>
-        </div>
-
-        {/* Configuração do link do Google Classroom */}
-        <div className="rounded border border-slate-200 bg-slate-50 p-3 flex flex-wrap items-center gap-2 text-xs">
-          <label className="font-semibold text-slate-700" htmlFor="classroom-url-input">
-            Endereço do Google Classroom:
-          </label>
-          <input
-            id="classroom-url-input"
-            type="url"
-            value={workspace.classroomUrl}
-            onChange={(e) => onUpdateClassroomUrl(e.target.value)}
-            placeholder="https://classroom.google.com/..."
-            className="flex-1 min-w-[240px] rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono"
-          />
         </div>
 
         {/* Pré-visualização do PDF */}
