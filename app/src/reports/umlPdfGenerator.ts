@@ -18,9 +18,8 @@ export interface GeneratedUmlPdf {
 }
 
 export function buildUmlPdfFileName(workspace: UmlLabWorkspace): string {
-  const name = sanitizeFileNamePart(workspace.identification.fullName);
-  const reg = sanitizeFileNamePart(workspace.identification.registration);
-  return `UML_LAB_${name}_${reg}.pdf`;
+  const team = sanitizeFileNamePart(workspace.identification.teamName);
+  return `UML_LAB_${team}.pdf`;
 }
 
 async function svgElementToPngDataUrl(
@@ -136,7 +135,7 @@ export async function generateUmlPdfReport(
   );
   y += 31;
 
-  // Tabela de Identificação
+  // Tabela de Identificação da Equipe
   const id = workspace.identification;
   autoTable(doc, {
     startY: y,
@@ -145,9 +144,9 @@ export async function generateUmlPdfReport(
     styles: { fontSize: 8.5, cellPadding: 2.2, textColor: [15, 23, 42] },
     headStyles: { fillColor: [248, 250, 252], textColor: [15, 23, 42], fontStyle: 'bold' },
     body: [
-      ['Aluno(a)', id.fullName || 'Não informado', 'Matrícula', id.registration || 'Não informada'],
-      ['Turma', getShiftLabel(id.classShift), 'Data', formatDateBr(generatedAt)],
       ['Equipe', id.teamName || 'Não informada', 'Projeto', id.projectName || 'Não informado'],
+      ['Turma', getShiftLabel(id.classShift), 'Data', formatDateBr(generatedAt)],
+      ['Integrantes', { content: id.fullName || 'Não informados', colSpan: 3 }],
     ],
   });
   y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;

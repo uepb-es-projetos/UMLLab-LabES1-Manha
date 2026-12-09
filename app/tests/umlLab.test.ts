@@ -3,11 +3,11 @@ import {
   createEmptyWorkspace,
   exportWorkspaceBackup,
   importWorkspaceBackup,
-} from '../src/storage/labStorage';
-import { buildUmlPdfFileName } from '../src/reports/umlPdfGenerator';
-import { validateWorkspace } from '../src/validation/structuralValidator';
+} from '../storage/labStorage';
+import { buildUmlPdfFileName } from '../reports/umlPdfGenerator';
+import { validateWorkspace } from '../validation/structuralValidator';
 
-describe('UML Lab — Validações, Storage e PDF', () => {
+describe('UML Lab — Validações, Storage e PDF por Equipe', () => {
   it('detecta campos obrigatórios e diagramas vazios no workspace inicial', () => {
     const ws = createEmptyWorkspace();
     const issues = validateWorkspace(ws);
@@ -21,10 +21,10 @@ describe('UML Lab — Validações, Storage e PDF', () => {
   it('detecta ator sem funcionalidade e classe duplicada', () => {
     const ws = createEmptyWorkspace();
     ws.identification = {
-      fullName: 'Maria Silva',
-      registration: '202600123',
+      fullName: 'Equipe E1',
+      registration: 'E1',
       classShift: 'NOITE',
-      teamName: 'Equipe E1',
+      teamName: 'E1 · Sertão Ágil',
       projectName: 'Sertão Ágil',
       systemDescription: 'Sistema de gestão acadêmica.',
       problemStatement: 'Organizar entregas e frequência.',
@@ -39,20 +39,19 @@ describe('UML Lab — Validações, Storage e PDF', () => {
     expect(issues.some((i) => i.id === 'cls-dup-aluno')).toBe(true);
   });
 
-  it('exporta e restaura backup JSON preservando dados', () => {
+  it('exporta e restaura backup JSON preservando dados da equipe', () => {
     const ws = createEmptyWorkspace();
-    ws.identification.fullName = 'João Pedro';
-    ws.identification.registration = '2026999';
+    ws.identification.teamName = 'E1 · Sertão Ágil';
+    ws.identification.projectName = 'Sertão Ágil';
     const json = exportWorkspaceBackup(ws);
     const restored = importWorkspaceBackup(json);
-    expect(restored.identification.fullName).toBe('João Pedro');
-    expect(restored.identification.registration).toBe('2026999');
+    expect(restored.identification.teamName).toBe('E1 · Sertão Ágil');
+    expect(restored.identification.projectName).toBe('Sertão Ágil');
   });
 
-  it('gera o nome do arquivo PDF no padrão UML_LAB_NOME_DO_ALUNO_MATRICULA.pdf', () => {
+  it('gera o nome do arquivo PDF no padrão por equipe', () => {
     const ws = createEmptyWorkspace();
-    ws.identification.fullName = 'Ana Clara Souza';
-    ws.identification.registration = '202612345';
-    expect(buildUmlPdfFileName(ws)).toBe('UML_LAB_ANA_CLARA_SOUZA_202612345.pdf');
+    ws.identification.teamName = 'E1 · Sertão Ágil';
+    expect(buildUmlPdfFileName(ws)).toBe('UML_LAB_E1_SERTAO_AGIL.pdf');
   });
 });

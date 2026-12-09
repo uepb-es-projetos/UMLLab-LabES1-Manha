@@ -26,15 +26,10 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const canAdvance =
-    id.fullName.trim().length >= 3 &&
-    id.registration.trim().length >= 3 &&
-    id.projectName.trim().length >= 2;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canAdvance) {
-      setError('Informe seu nome completo e matrícula para iniciar os diagramas.');
+    if (!id.teamName.trim() || !id.projectName.trim()) {
+      setError('Informe a equipe e o nome do projeto para continuar.');
       return;
     }
     setError('');
@@ -76,10 +71,10 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
           <div>
             <h2 className="text-[15px] font-bold text-[#0F172A]">
-              Identificação do Aluno
+              Contexto do Projeto da Equipe
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Informe seu nome e matrícula. Os dados do projeto já foram preenchidos e aparecerão no relatório PDF.
+              As informações da equipe já estão preenchidas. Revise se desejar e avance para os diagramas UML.
             </p>
           </div>
 
@@ -108,40 +103,8 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
-          {/* Dados do aluno em destaque */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                Seu nome completo *
-              </label>
-              <input
-                type="text"
-                value={id.fullName}
-                onChange={(e) => onUpdateIdentification({ fullName: e.target.value })}
-                placeholder="Ex.: Maria Clara Silva"
-                className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-2 text-sm focus:border-[#9E1B22] focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                Sua matrícula *
-              </label>
-              <input
-                type="text"
-                value={id.registration}
-                onChange={(e) => onUpdateIdentification({ registration: e.target.value })}
-                placeholder="Ex.: 202600001"
-                className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-2 text-sm font-mono focus:border-[#9E1B22] focus:outline-none"
-                required
-              />
-            </div>
-          </div>
-
-          {/* Dados do projeto */}
-          <div className="grid gap-4 sm:grid-cols-3 border-t border-[#E2E8F0] pt-4">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <span className="block text-xs font-semibold text-[#334155] mb-1">Turma</span>
               <div className="grid grid-cols-2 gap-2">
@@ -199,10 +162,10 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
                 Descrição do sistema
               </label>
               <textarea
-                rows={2}
+                rows={3}
                 value={id.systemDescription}
                 onChange={(e) => onUpdateIdentification({ systemDescription: e.target.value })}
-                className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#9E1B22] focus:outline-none"
               />
             </div>
 
@@ -211,11 +174,10 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
                 Problema que o sistema resolve
               </label>
               <textarea
-                rows={2}
+                rows={3}
                 value={id.problemStatement}
                 onChange={(e) => onUpdateIdentification({ problemStatement: e.target.value })}
-                placeholder="Ex.: Falta de centralização e organização das informações..."
-                className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:border-[#9E1B22] focus:outline-none"
               />
             </div>
           </div>

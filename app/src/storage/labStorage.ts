@@ -20,13 +20,13 @@ export function createEmptyWorkspace(
     currentStep: 'identification',
     classroomUrl: ACADEMIC_CONFIG.defaultClassroomUrl,
     identification: {
-      fullName: '',
-      registration: '',
+      fullName: team ? team.integrantes : '',
+      registration: team ? team.id : '',
       classShift: shift,
       teamName: team ? `${team.id} · ${team.name}` : '',
       projectName: team ? team.name : '',
       systemDescription: team ? team.description : '',
-      problemStatement: '',
+      problemStatement: team ? team.problemStatement : '',
     },
     requirements: [],
     useCaseLab: {
@@ -69,10 +69,14 @@ export function loadWorkspace(
     const base = createEmptyWorkspace(shift, team);
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<UmlLabWorkspace>;
+    const mergedId = { ...base.identification, ...(parsed.identification ?? {}) };
+    if (team && !mergedId.problemStatement.trim()) {
+      mergedId.problemStatement = team.problemStatement;
+    }
     return {
       ...base,
       ...parsed,
-      identification: { ...base.identification, ...(parsed.identification ?? {}) },
+      identification: mergedId,
       requirements: Array.isArray(parsed.requirements) ? parsed.requirements : [],
       useCaseLab: { ...base.useCaseLab, ...(parsed.useCaseLab ?? {}) },
       activityLab: { ...base.activityLab, ...(parsed.activityLab ?? {}) },

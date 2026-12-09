@@ -5,16 +5,16 @@ const VALID_MULTIPLICITIES = new Set<Multiplicity>(['1', '0..1', '0..*', '1..*']
 export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
-  // 0. Identificação inicial
+  // 0. Identificação da equipe
   const id = workspace.identification;
-  if (!id.fullName.trim() || !id.registration.trim() || !id.teamName.trim() || !id.projectName.trim()) {
+  if (!id.teamName.trim() || !id.projectName.trim()) {
     issues.push({
       id: 'id-required-fields',
       lab: 'identification',
       severity: 'error',
-      title: 'Campos obrigatórios de identificação não preenchidos.',
+      title: 'Equipe ou Nome do projeto não preenchido.',
       howToFix:
-        'Preencha Nome completo, Matrícula, Nome da equipe e Nome do projeto na etapa de Identificação.',
+        'Selecione uma equipe ou preencha os campos Equipe e Projeto na etapa inicial.',
     });
   }
   if (!id.systemDescription.trim() || !id.problemStatement.trim()) {
