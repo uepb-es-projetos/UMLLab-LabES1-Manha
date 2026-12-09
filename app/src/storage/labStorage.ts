@@ -1,13 +1,19 @@
 import { ACADEMIC_CONFIG } from '../config/academic';
-import type { UmlLabWorkspace } from '../types/uml';
+import type { ClassTeamInfo } from '../config/teams';
+import type { ClassShift, UmlLabWorkspace } from '../types/uml';
 
-const STORAGE_KEY = 'uepb_uml_lab_workspace_v1';
+function getStorageKey(scopeKey: string): string {
+  return `uepb_uml_lab_${scopeKey}_v1`;
+}
 
 export function createId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 8)}_${Date.now().toString(36)}`;
 }
 
-export function createEmptyWorkspace(): UmlLabWorkspace {
+export function createEmptyWorkspace(
+  shift: ClassShift = 'MANHA',
+  team?: ClassTeamInfo,
+): UmlLabWorkspace {
   return {
     version: 1,
     updatedAt: new Date().toISOString(),
@@ -16,10 +22,10 @@ export function createEmptyWorkspace(): UmlLabWorkspace {
     identification: {
       fullName: '',
       registration: '',
-      classShift: 'MANHA',
-      teamName: '',
-      projectName: '',
-      systemDescription: '',
+      classShift: shift,
+      teamName: team ? `${team.id} · ${team.name}` : '',
+      projectName: team ? team.name : '',
+      systemDescription: team ? team.description : '',
       problemStatement: '',
     },
     requirements: [],
@@ -53,12 +59,16 @@ export function createEmptyWorkspace(): UmlLabWorkspace {
   };
 }
 
-export function loadWorkspace(): UmlLabWorkspace {
+export function loadWorkspace(
+  scopeKey = 'default',
+  shift: ClassShift = 'MANHA',
+  team?: ClassTeamInfo,
+): UmlLabWorkspace {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createEmptyWorkspace();
+    const raw = window.localStorage.getItem(getStorageKey(scopeKey));
+    const base = createEmptyWorkspace(shift, team);
+    if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<UmlLabWorkspace>;
-    const base = createEmptyWorkspace();
     return {
       ...base,
       ...parsed,
@@ -71,29 +81,33 @@ export function loadWorkspace(): UmlLabWorkspace {
       reflection: { ...base.reflection, ...(parsed.reflection ?? {}) },
     };
   } catch {
-    return createEmptyWorkspace();
+    return createEmptyWorkspace(shift, team);
   }
 }
 
-export function saveWorkspace(workspace: UmlLabWorkspace): void {
+export function saveWorkspace(workspace: UmlLabWorkspace, scopeKey = 'default'): void {
   try {
     const payload: UmlLabWorkspace = {
       ...workspace,
       updatedAt: new Date().toISOString(),
     };
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(getStorageKey(scopeKey), JSON.stringify(payload));
   } catch {
     // Ignora falhas de cota em navegação privada
   }
 }
 
-export function clearWorkspace(): UmlLabWorkspace {
+export function clearWorkspace(
+  scopeKey = 'default',
+  shift: ClassShift = 'MANHA',
+  team?: ClassTeamInfo,
+): UmlLabWorkspace {
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(getStorageKey(scopeKey));
   } catch {
     // Ignora
   }
-  return createEmptyWorkspace();
+  return createEmptyWorkspace(shift, team);
 }
 
 export function exportWorkspaceBackup(workspace: UmlLabWorkspace): string {
