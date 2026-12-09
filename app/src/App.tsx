@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, RotateCcw, Upload, AlertTriangle, ArrowLeft } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { RotateCcw, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { ACADEMIC_CONFIG, getShiftLabel, LAB_STEPS } from './config/academic';
 import { ACTIVE_SHIFT, getTeamsForShift, type ClassTeamInfo } from './config/teams';
 import { ProjectsDirectoryPage } from './pages/ProjectsDirectoryPage';
@@ -10,8 +10,6 @@ import { Lab04SequencePage } from './pages/Lab04SequencePage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import {
   clearWorkspace,
-  exportWorkspaceBackup,
-  importWorkspaceBackup,
   loadWorkspace,
   saveWorkspace,
 } from './storage/labStorage';
@@ -47,8 +45,6 @@ export function App() {
     loadWorkspace(scopeKey, ACTIVE_SHIFT, activeTeam ?? undefined),
   );
   const [confirmReset, setConfirmReset] = useState(false);
-  const [backupError, setBackupError] = useState('');
-  const importInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (activeTeam) {
@@ -98,32 +94,6 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleExportJson = () => {
-    const content = exportWorkspaceBackup(workspace);
-    const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `uml_lab_${activeTeam?.id ?? 'projeto'}_${workspace.identification.registration || 'rascunho'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const restored = importWorkspaceBackup(text);
-      setWorkspace(restored);
-      setBackupError('');
-    } catch (err) {
-      setBackupError(err instanceof Error ? err.message : 'Erro ao importar backup.');
-    } finally {
-      e.target.value = '';
-    }
-  };
-
   const handleConfirmReset = () => {
     const fresh = clearWorkspace(scopeKey, ACTIVE_SHIFT, activeTeam ?? undefined);
     setWorkspace(fresh);
@@ -167,27 +137,6 @@ export function App() {
                   <ArrowLeft className="h-3.5 w-3.5" /> Projetos ({shiftLabel})
                 </button>
                 <span className="text-[#CBD5E1]">|</span>
-                <button
-                  type="button"
-                  onClick={handleExportJson}
-                  className="inline-flex items-center gap-1 font-medium text-[#334155] hover:text-[#0F172A]"
-                >
-                  <Download className="h-3.5 w-3.5" /> Backup JSON
-                </button>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={handleImportJson}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => importInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 font-medium text-[#334155] hover:text-[#0F172A]"
-                >
-                  <Upload className="h-3.5 w-3.5" /> Restaurar
-                </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(true)}
@@ -241,12 +190,6 @@ export function App() {
 
       {/* Conteúdo Principal */}
       <main className="flex-1 mx-auto w-full max-w-[1200px] px-5 py-6">
-        {backupError && (
-          <div className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-            {backupError}
-          </div>
-        )}
-
         {!activeTeam ? (
           <ProjectsDirectoryPage
             teams={teams}

@@ -1,25 +1,22 @@
-import React, { useRef, useState } from 'react';
-import { ArrowRight, Upload } from 'lucide-react';
-import { importWorkspaceBackup } from '../storage/labStorage';
+import React, { useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import type { ProjectRequirement, StudentIdentification, UmlLabWorkspace } from '../types/uml';
 
 interface IdentificationStepProps {
   workspace: UmlLabWorkspace;
   onUpdateIdentification: (patch: Partial<StudentIdentification>) => void;
   onUpdateRequirements?: (reqs: ProjectRequirement[]) => void;
-  onImportWorkspace: (ws: UmlLabWorkspace) => void;
+  onImportWorkspace?: (ws: UmlLabWorkspace) => void;
   onNext: () => void;
 }
 
 export const IdentificationStep: React.FC<IdentificationStepProps> = ({
   workspace,
   onUpdateIdentification,
-  onImportWorkspace,
   onNext,
 }) => {
   const id = workspace.identification;
   const [error, setError] = useState('');
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,49 +28,16 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
     onNext();
   };
 
-  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const restored = importWorkspaceBackup(text);
-      onImportWorkspace(restored);
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao importar backup.');
-    }
-  };
-
   return (
     <div className="mx-auto max-w-4xl">
       <div className="rounded border border-[#E2E8F0] bg-white p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
-          <div>
-            <h2 className="text-[15px] font-bold text-[#0F172A]">
-              Contexto do Projeto da Equipe
-            </h2>
-            <p className="mt-0.5 text-xs text-[#64748B]">
-              Revise os dados da equipe. Na próxima etapa (Casos de Uso), você vai listar quem usa o sistema e suas principais funcionalidades.
-            </p>
-          </div>
-
-          <div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleImport}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-slate-50"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              Importar Backup
-            </button>
-          </div>
+        <div className="border-b border-[#E2E8F0] pb-4">
+          <h2 className="text-[15px] font-bold text-[#0F172A]">
+            Contexto do Projeto da Equipe
+          </h2>
+          <p className="mt-0.5 text-xs text-[#64748B]">
+            Revise os dados da equipe. Na próxima etapa (Casos de Uso), você vai listar quem usa o sistema e suas principais funcionalidades.
+          </p>
         </div>
 
         {error && (
