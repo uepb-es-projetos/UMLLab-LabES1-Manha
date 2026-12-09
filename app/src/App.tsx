@@ -241,6 +241,7 @@ export function App() {
               <Lab04SequencePage
                 data={workspace.sequenceLab}
                 defaultFeatureName={workspace.useCaseLab.useCases[0]?.name ?? ''}
+                useCases={workspace.useCaseLab.useCases}
                 actors={workspace.useCaseLab.actors}
                 classes={workspace.classLab.classes}
                 issues={allIssues.filter((i) => i.lab === 'lab-04')}

@@ -9,12 +9,14 @@ import type {
   SequenceParticipantKind,
   UmlClassItem,
   UseCaseActor,
+  UseCaseItem,
   ValidationIssue,
 } from '../types/uml';
 
 interface Lab04SequencePageProps {
   data: SequenceLabData;
   defaultFeatureName: string;
+  useCases?: UseCaseItem[];
   actors: UseCaseActor[];
   classes: UmlClassItem[];
   issues: ValidationIssue[];
@@ -26,6 +28,7 @@ interface Lab04SequencePageProps {
 export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   data,
   defaultFeatureName,
+  useCases = [],
   actors,
   classes,
   issues,
@@ -33,6 +36,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   onPrev,
   onNext,
 }) => {
+  const [activePart, setActivePart] = useState<1 | 2>(1);
   const [pName, setPName] = useState('');
   const [pKind, setPKind] = useState<SequenceParticipantKind>('control');
   const [fromId, setFromId] = useState('');
@@ -44,7 +48,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
 
   const generateStarterFlow = () => {
     const actorName = actors[0]?.name || 'Usuário';
-    const actionLabel = featureName || 'Registrar';
+    const actionLabel = featureName || 'Solicitar ação';
     const p1 = createId('seqp');
     const p2 = createId('seqp');
     const p3 = createId('seqp');
@@ -77,7 +81,10 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
     onChange({
       ...data,
       featureName,
-      participants: [...data.participants, { id: createId('seqp'), name: clean, kind: kindOverride ?? pKind }],
+      participants: [
+        ...data.participants,
+        { id: createId('seqp'), name: clean, kind: kindOverride ?? pKind },
+      ],
     });
     if (!nameOverride) setPName('');
   };
@@ -106,9 +113,9 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
 
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
-      {/* LADO ESQUERDO — LIMPO */}
+      {/* LADO ESQUERDO — 2 PASSOS LIMPOS */}
       <div className="lg:col-span-5 space-y-3">
-        <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-3.5">
+        <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
             <h2 className="text-sm font-bold text-[#0F172A]">3. Sequência</h2>
             <button
@@ -120,217 +127,289 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
             </button>
           </div>
 
-          <input
-            type="text"
-            value={featureName}
-            onChange={(e) => onChange({ ...data, featureName: e.target.value })}
-            placeholder="Funcionalidade detalhada"
-            className="w-full rounded border border-[#CBD5E1] px-3 py-2 text-xs font-semibold"
-          />
-
-          {/* 1. Participantes */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#0F172A]">1. Participantes:</label>
-            <div className="flex flex-wrap gap-1">
-              {actors.slice(0, 2).map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => addParticipant(a.name, 'actor')}
-                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium hover:border-[#9E1B22]"
-                >
-                  + {a.name}
-                </button>
-              ))}
-              {[
-                { name: 'Interface', kind: 'boundary' as const },
-                { name: 'API', kind: 'control' as const },
-                { name: 'Banco', kind: 'database' as const },
-              ].map((item) => (
-                <button
-                  key={item.name}
-                  type="button"
-                  onClick={() => addParticipant(item.name, item.kind)}
-                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium hover:border-[#9E1B22]"
-                >
-                  + {item.name}
-                </button>
-              ))}
-              {classes.slice(0, 2).map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => addParticipant(c.name, 'entity')}
-                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium hover:border-[#9E1B22]"
-                >
-                  + {c.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={pName}
-                onChange={(e) => setPName(e.target.value)}
-                placeholder="Outro participante..."
-                className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
-              />
-              <select
-                value={pKind}
-                onChange={(e) => setPKind(e.target.value as SequenceParticipantKind)}
-                className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
-              >
-                <option value="actor">Ator</option>
-                <option value="boundary">Interface</option>
-                <option value="control">API</option>
-                <option value="database">Banco</option>
-              </select>
-              <button
-                type="button"
-                onClick={() => addParticipant()}
-                className="rounded bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white"
-              >
-                +
-              </button>
-            </div>
-
-            {data.participants.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {data.participants.map((p) => (
-                  <span
-                    key={p.id}
-                    className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold"
-                  >
-                    {p.name}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChange({
-                          ...data,
-                          participants: data.participants.filter((item) => item.id !== p.id),
-                          messages: data.messages.filter(
-                            (m) => m.fromId !== p.id && m.toId !== p.id,
-                          ),
-                        })
-                      }
-                      className="text-slate-400 hover:text-red-600"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
+          {/* Abas 1 e 2 */}
+          <div className="grid grid-cols-2 gap-1 rounded bg-[#F8FAFC] p-1 border border-[#E2E8F0] text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setActivePart(1)}
+              className={`rounded py-1.5 ${
+                activePart === 1 ? 'bg-white text-[#9E1B22] shadow-sm' : 'text-[#64748B]'
+              }`}
+            >
+              1. Quem participa ({data.participants.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePart(2)}
+              className={`rounded py-1.5 ${
+                activePart === 2 ? 'bg-white text-[#9E1B22] shadow-sm' : 'text-[#64748B]'
+              }`}
+            >
+              2. Troca de mensagens ({data.messages.length})
+            </button>
           </div>
 
-          {/* 2. Mensagens */}
-          {data.participants.length >= 2 && (
-            <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
-              <label className="block text-xs font-bold text-[#0F172A]">2. Mensagens:</label>
-
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={fromId}
-                  onChange={(e) => setFromId(e.target.value)}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
-                >
-                  <option value="">De...</option>
-                  {data.participants.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={toId}
-                  onChange={(e) => setToId(e.target.value)}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
-                >
-                  <option value="">Para...</option>
-                  {data.participants.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex gap-2">
+          {/* PASSO 1: FUNCIONALIDADE + PARTICIPANTES */}
+          {activePart === 1 && (
+            <div className="space-y-3 pt-1">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#0F172A]">
+                  Qual funcionalidade está acontecendo?
+                </label>
+                {useCases.length > 0 && (
+                  <select
+                    value=""
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        onChange({ ...data, featureName: e.target.value });
+                      }
+                    }}
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="">Escolher de Casos de Uso...</option>
+                    {useCases.map((uc) => (
+                      <option key={uc.id} value={uc.name}>
+                        {uc.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <input
                   type="text"
-                  value={msgLabel}
-                  onChange={(e) => setMsgLabel(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addMessage())}
-                  placeholder="Mensagem (ex.: Enviar dados)"
-                  className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
+                  value={featureName}
+                  onChange={(e) => onChange({ ...data, featureName: e.target.value })}
+                  placeholder="Ex.: Realizar pedido, Cadastrar aluno"
+                  className="w-full rounded border border-[#CBD5E1] px-3 py-1.5 text-xs"
                 />
-                <select
-                  value={msgType}
-                  onChange={(e) => setMsgType(e.target.value as SequenceMessageType)}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
-                >
-                  <option value="sync">Chamada</option>
-                  <option value="return">Retorno</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={addMessage}
-                  disabled={!fromId || !toId || !msgLabel.trim()}
-                  className="rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
               </div>
 
-              {data.messages.length > 0 && (
-                <ul className="space-y-1 max-h-40 overflow-y-auto">
-                  {data.messages.map((m, idx) => {
-                    const fromName = data.participants.find((p) => p.id === m.fromId)?.name ?? '?';
-                    const toName = data.participants.find((p) => p.id === m.toId)?.name ?? '?';
-                    return (
-                      <li
-                        key={m.id}
-                        className="flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px]"
+              <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
+                <label className="block text-xs font-bold text-[#0F172A]">
+                  Quem participa dessa operação?
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {actors.slice(0, 2).map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => addParticipant(a.name, 'actor')}
+                      className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium hover:border-[#9E1B22]"
+                    >
+                      + {a.name}
+                    </button>
+                  ))}
+                  {[
+                    { name: 'Interface', kind: 'boundary' as const },
+                    { name: 'API', kind: 'control' as const },
+                    { name: 'Banco', kind: 'database' as const },
+                  ].map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => addParticipant(item.name, item.kind)}
+                      className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium hover:border-[#9E1B22]"
+                    >
+                      + {item.name}
+                    </button>
+                  ))}
+                  {classes.slice(0, 2).map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => addParticipant(c.name, 'entity')}
+                      className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium hover:border-[#9E1B22]"
+                    >
+                      + {c.name}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={pName}
+                    onChange={(e) => setPName(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addParticipant())}
+                    placeholder="Outro participante..."
+                    className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
+                  />
+                  <select
+                    value={pKind}
+                    onChange={(e) => setPKind(e.target.value as SequenceParticipantKind)}
+                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                  >
+                    <option value="actor">Ator</option>
+                    <option value="boundary">Interface</option>
+                    <option value="control">API</option>
+                    <option value="database">Banco</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => addParticipant()}
+                    className="rounded bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white"
+                  >
+                    +
+                  </button>
+                </div>
+
+                {data.participants.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {data.participants.map((p) => (
+                      <span
+                        key={p.id}
+                        className="inline-flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold"
                       >
-                        <span className="truncate">
-                          <strong className="font-mono text-[#9E1B22]">{idx + 1}.</strong>{' '}
-                          {fromName} → {toName}: <strong>{m.label}</strong>
-                        </span>
-                        <div className="flex items-center gap-0.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => moveMessage(idx, -1)}
-                            disabled={idx === 0}
-                            className="p-0.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                        {p.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange({
+                              ...data,
+                              participants: data.participants.filter((item) => item.id !== p.id),
+                              messages: data.messages.filter(
+                                (m) => m.fromId !== p.id && m.toId !== p.id,
+                              ),
+                            })
+                          }
+                          className="text-slate-400 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setActivePart(2)}
+                className="w-full rounded bg-[#9E1B22] py-2 text-xs font-bold text-white hover:bg-[#7E1218]"
+              >
+                Avançar para &ldquo;Troca de mensagens&rdquo; →
+              </button>
+            </div>
+          )}
+
+          {/* PASSO 2: MENSAGENS EM ORDEM */}
+          {activePart === 2 && (
+            <div className="space-y-3 pt-1">
+              {data.participants.length < 2 ? (
+                <p className="text-xs text-[#9E1B22]">
+                  Adicione pelo menos 2 participantes na aba &ldquo;1. Quem participa&rdquo; primeiro.
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs text-[#475569]">
+                    Informe quem envia, quem recebe e o que é enviado (na ordem de cima para baixo).
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={fromId}
+                      onChange={(e) => setFromId(e.target.value)}
+                      className="rounded border border-[#CBD5E1] bg-white px-2 py-2 text-xs"
+                    >
+                      <option value="">Quem envia...</option>
+                      {data.participants.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={toId}
+                      onChange={(e) => setToId(e.target.value)}
+                      className="rounded border border-[#CBD5E1] bg-white px-2 py-2 text-xs"
+                    >
+                      <option value="">Quem recebe...</option>
+                      {data.participants.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={msgLabel}
+                      onChange={(e) => setMsgLabel(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addMessage())}
+                      placeholder="Ex.: Enviar dados, Salvar, Confirmação"
+                      className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-2 text-xs"
+                    />
+                    <select
+                      value={msgType}
+                      onChange={(e) => setMsgType(e.target.value as SequenceMessageType)}
+                      className="rounded border border-[#CBD5E1] bg-white px-2 py-2 text-xs"
+                    >
+                      <option value="sync">Ida (envio)</option>
+                      <option value="return">Volta (resposta)</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={addMessage}
+                      disabled={!fromId || !toId || !msgLabel.trim()}
+                      className="rounded bg-[#9E1B22] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {data.messages.length > 0 && (
+                    <ul className="space-y-1 max-h-48 overflow-y-auto pt-1">
+                      {data.messages.map((m, idx) => {
+                        const fromName =
+                          data.participants.find((p) => p.id === m.fromId)?.name ?? '?';
+                        const toName =
+                          data.participants.find((p) => p.id === m.toId)?.name ?? '?';
+                        return (
+                          <li
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
                           >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => moveMessage(idx, 1)}
-                            disabled={idx === data.messages.length - 1}
-                            className="p-0.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onChange({
-                                ...data,
-                                messages: data.messages.filter((item) => item.id !== m.id),
-                              })
-                            }
-                            className="p-0.5 text-slate-400 hover:text-red-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                            <span className="truncate">
+                              <strong className="font-mono text-[#9E1B22] mr-1">{idx + 1}.</strong>
+                              {fromName} → {toName}: <strong>{m.label}</strong>
+                            </span>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => moveMessage(idx, -1)}
+                                disabled={idx === 0}
+                                className="p-0.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveMessage(idx, 1)}
+                                disabled={idx === data.messages.length - 1}
+                                className="p-0.5 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onChange({
+                                    ...data,
+                                    messages: data.messages.filter((item) => item.id !== m.id),
+                                  })
+                                }
+                                className="p-0.5 text-slate-400 hover:text-red-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </>
               )}
             </div>
           )}
