@@ -126,6 +126,13 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
     });
     setRelSourceId('');
     setRelTargetId('');
+    setFeedback(
+      relType === 'include'
+        ? '«include»: a funcionalidade de origem sempre executa a de destino obrigatoriamente.'
+        : relType === 'extend'
+        ? '«extend»: a funcionalidade de origem é um complemento opcional da de destino.'
+        : 'Generalização: o ator de origem herda as ações do ator de destino.',
+    );
   };
 
   return (
@@ -332,9 +339,14 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                 <select
                   value={relType}
                   onChange={(e) => {
-                    setRelType(e.target.value as UseCaseRelationType);
-                    setRelSourceId('');
-                    setRelTargetId('');
+                    const nextType = e.target.value as UseCaseRelationType;
+                    const wasGen = relType === 'generalization';
+                    const isGen = nextType === 'generalization';
+                    setRelType(nextType);
+                    if (wasGen !== isGen) {
+                      setRelSourceId('');
+                      setRelTargetId('');
+                    }
                   }}
                   className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                 >
@@ -343,41 +355,87 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                   <option value="generalization">Generalização — ator herda ações de outro</option>
                 </select>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={relSourceId}
-                    onChange={(e) => setRelSourceId(e.target.value)}
-                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
-                  >
-                    <option value="">Origem...</option>
-                    {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={relTargetId}
-                    onChange={(e) => setRelTargetId(e.target.value)}
-                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
-                  >
-                    <option value="">Destino...</option>
-                    {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {(relType === 'generalization' ? data.actors.length < 2 : data.useCases.length < 2) ? (
+                  <p className="text-[11px] text-[#64748B]">
+                    {relType === 'generalization'
+                      ? 'Cadastre pelo menos 2 atores acima para criar uma generalização.'
+                      : 'Cadastre pelo menos 2 funcionalidades acima para conectar com Include ou Extend.'}
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={relSourceId}
+                        onChange={(e) => setRelSourceId(e.target.value)}
+                        className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                      >
+                        <option value="">Origem...</option>
+                        {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={relTargetId}
+                        onChange={(e) => setRelTargetId(e.target.value)}
+                        className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                      >
+                        <option value="">Destino...</option>
+                        {(relType === 'generalization' ? data.actors : data.useCases)
+                          .filter((item) => item.id !== relSourceId)
+                          .map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
 
-                <button
-                  type="button"
-                  onClick={addRelationship}
-                  disabled={!relSourceId || !relTargetId || relSourceId === relTargetId}
-                  className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 text-xs font-semibold text-[#334155] hover:bg-slate-50 disabled:opacity-50"
-                >
-                  + Conectar
-                </button>
+                    <button
+                      type="button"
+                      onClick={addRelationship}
+                      disabled={!relSourceId || !relTargetId || relSourceId === relTargetId}
+                      className="w-full rounded bg-[#0F172A] py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                    >
+                      + Conectar
+                    </button>
+                  </>
+                )}
+
+                {data.relationships.length > 0 && (
+                  <ul className="space-y-1 pt-1">
+                    {data.relationships.map((rel) => {
+                      const list = rel.type === 'generalization' ? data.actors : data.useCases;
+                      const src = list.find((i) => i.id === rel.sourceId)?.name ?? '?';
+                      const tgt = list.find((i) => i.id === rel.targetId)?.name ?? '?';
+                      return (
+                        <li
+                          key={rel.id}
+                          className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px]"
+                        >
+                          <span className="truncate">
+                            <strong>{src}</strong> →{' '}
+                            <span className="font-mono text-[#9E1B22]">«{rel.type}»</span> →{' '}
+                            <strong>{tgt}</strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onChange({
+                                ...data,
+                                relationships: data.relationships.filter((r) => r.id !== rel.id),
+                              })
+                            }
+                            className="text-slate-400 hover:text-red-600 p-0.5 shrink-0"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
             )}
           </div>

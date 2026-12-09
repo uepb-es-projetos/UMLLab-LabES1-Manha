@@ -35,8 +35,8 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
   const width = 820;
   const height = contentHeight;
 
-  const sysX = 240;
-  const sysW = 360;
+  const sysX = 210;
+  const sysW = 400;
   const sysY = 36;
   const sysH = height - 72;
 
@@ -80,7 +80,7 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
           refY="5"
           orient="auto"
         >
-          <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#334155" strokeWidth="1.5" />
+          <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#9E1B22" strokeWidth="1.7" />
         </marker>
         <marker
           id="uc-triangle-arrow"
@@ -166,38 +166,39 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
         const tgt = ucPositions.get(rel.targetId);
         if (!src || !tgt) return null;
 
-        const curveOffset = (idx % 2 === 0 ? 1 : -1) * 138;
-        const midX = src.x + curveOffset;
+        const side = idx % 2 === 0 ? 1 : -1;
+        const startX = side > 0 ? src.x + 102 : src.x - 102;
+        const endX = side > 0 ? tgt.x + 104 : tgt.x - 104;
+        const ctrlX = src.x + side * 175;
         const midY = (src.y + tgt.y) / 2;
-        const startX = curveOffset > 0 ? src.x + 100 : src.x - 100;
-        const endX = curveOffset > 0 ? tgt.x + 102 : tgt.x - 102;
+        const labelX = 0.25 * startX + 0.5 * ctrlX + 0.25 * endX;
 
         return (
           <g key={rel.id}>
             <path
-              d={`M ${startX} ${src.y} Q ${midX} ${midY} ${endX} ${tgt.y}`}
+              d={`M ${startX} ${src.y} Q ${ctrlX} ${midY} ${endX} ${tgt.y}`}
               fill="none"
               stroke="#9E1B22"
-              strokeWidth={1.5}
-              strokeDasharray="5 4"
+              strokeWidth={1.7}
+              strokeDasharray="6 4"
               markerEnd="url(#uc-open-arrow)"
             />
             <rect
-              x={(startX + midX) / 2 - 34}
+              x={labelX - 36}
               y={midY - 10}
-              width={68}
+              width={72}
               height={18}
               rx={3}
               fill="#FEF2F2"
               stroke="#FCA5A5"
-              strokeWidth={0.8}
+              strokeWidth={1}
             />
             <text
-              x={(startX + midX) / 2}
+              x={labelX}
               y={midY + 3}
               textAnchor="middle"
-              fontSize={10}
-              fontWeight={600}
+              fontSize={10.5}
+              fontWeight={700}
               fill="#9E1B22"
             >
               {`«${rel.type}»`}
