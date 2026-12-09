@@ -164,6 +164,16 @@ export async function generateUmlPdfReport(
         ? 'Essencial — Simplificada (fevereiro)'
         : 'Essencial — Completa (fevereiro)';
     };
+    const essentialCount = workspace.useCaseLab.useCases.filter(
+      (u) => (u.priority ?? 'essential') === 'essential',
+    ).length;
+    const complementaryCount = workspace.useCaseLab.useCases.filter(
+      (u) => u.priority === 'complementary',
+    ).length;
+    const futureCount = workspace.useCaseLab.useCases.filter(
+      (u) => u.priority === 'future',
+    ).length;
+
     autoTable(doc, {
       startY: y,
       margin: { left: marginX, right: marginX },
@@ -180,31 +190,27 @@ export async function generateUmlPdfReport(
           .join(', ') || '—',
       ]),
     });
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
-  }
-
-  // Conhecimentos necessários para implementar o MVP
-  addSectionTitle('3. Conhecimentos Técnicos para o MVP');
-  const skills = workspace.mvpScope?.skills ?? [];
-  if (skills.length === 0) {
-    addParagraph('Nenhum assunto técnico adicional informado.');
-  } else {
-    addParagraph(skills.map((sk) => `• ${sk.topic}`).join('\n'));
-  }
-
-  // Resultado Esperado na Entrega de Fevereiro
-  addSectionTitle('4. Resultado Esperado na Entrega de Fevereiro');
-  addParagraph(
-    `Resultado esperado: ${workspace.mvpScope?.expectedOutcome || 'Não informado.'}`,
-  );
-  if (workspace.mvpScope?.simplifiedCriteriaNote) {
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
     addParagraph(
-      `Critérios simplificados / limitações do MVP: ${workspace.mvpScope.simplifiedCriteriaNote}`,
+      `Resumo: Obrigatórias: ${essentialCount}  |  Opcionais: ${complementaryCount}  |  Futuras: ${futureCount}`,
+    );
+  }
+
+  if (workspace.mvpScope?.expectedOutcome?.trim()) {
+    addParagraph(
+      `O que estará funcionando em fevereiro: ${workspace.mvpScope.expectedOutcome.trim()}`,
+    );
+  }
+
+  const skills = workspace.mvpScope?.skills ?? [];
+  if (skills.length > 0) {
+    addParagraph(
+      `O que a equipe precisa aprender ou praticar: ${skills.map((sk) => sk.topic).join(' · ')}`,
     );
   }
 
   // Resultado das Verificações Estruturais
-  addSectionTitle('5. Resultado das Verificações Estruturais');
+  addSectionTitle('3. Resultado das Verificações Estruturais');
   if (issues.length === 0) {
     addParagraph(
       'Nenhuma inconsistência estrutural detectada automaticamente. Observação: a avaliação conceitual dos diagramas será realizada pela professora.',
