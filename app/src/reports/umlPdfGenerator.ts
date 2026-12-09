@@ -156,31 +156,10 @@ export async function generateUmlPdfReport(
   addParagraph(`Descrição do sistema: ${id.systemDescription || 'Não informada.'}`);
   addParagraph(`Problema que o sistema pretende resolver: ${id.problemStatement || 'Não informado.'}`);
 
-  // Requisitos relacionados
-  addSectionTitle('2. Requisitos Funcionais / Histórias de Usuário Relacionados');
-  if (workspace.requirements.length === 0) {
-    addParagraph('Nenhum requisito cadastrado nesta atividade.');
-  } else {
-    autoTable(doc, {
-      startY: y,
-      margin: { left: marginX, right: marginX },
-      theme: 'striped',
-      styles: { fontSize: 8.3, cellPadding: 2 },
-      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
-      head: [['Código', 'Tipo', 'Descrição']],
-      body: workspace.requirements.map((r) => [
-        r.code,
-        r.kind === 'RF' ? 'Requisito Funcional' : 'História de Usuário',
-        r.title,
-      ]),
-    });
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
-  }
-
   // Respostas das Questões Finais
-  addSectionTitle('3. Respostas das Questões Finais da Atividade Individual');
+  addSectionTitle('2. Respostas das Questões Finais');
   const ref = workspace.reflection;
-  addParagraph(`1) Qual funcionalidade do projeto você detalhou?\n${ref.detailedFeature || 'Não respondida.'}`);
+  addParagraph(`1) Qual funcionalidade do projeto a equipe detalhou?\n${ref.detailedFeature || 'Não respondida.'}`);
   addParagraph(
     `2) Como os diagramas ajudarão na implementação do sistema?\n${ref.implementationHelp || 'Não respondida.'}`,
   );
@@ -189,7 +168,7 @@ export async function generateUmlPdfReport(
   );
 
   // Resultado das Verificações Estruturais
-  addSectionTitle('4. Resultado das Verificações Estruturais');
+  addSectionTitle('3. Resultado das Verificações Estruturais');
   if (issues.length === 0) {
     addParagraph(
       'Nenhuma inconsistência estrutural detectada automaticamente. Observação: a avaliação conceitual dos diagramas será realizada pela professora.',
@@ -230,7 +209,7 @@ export async function generateUmlPdfReport(
     doc.setFontSize(9);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      `${diag.subtitle} • Projeto: ${id.projectName || 'Projeto'} • Aluno(a): ${id.fullName || 'Estudante'}`,
+      `${diag.subtitle} • Projeto: ${id.projectName || 'Projeto'} • Equipe: ${id.teamName || 'Equipe'}`,
       padX,
       20.5,
     );
@@ -258,7 +237,7 @@ export async function generateUmlPdfReport(
     doc.setFontSize(8);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      `UEPB · ${ACADEMIC_CONFIG.discipline} · ${id.fullName || 'Aluno'} (${id.registration || '-'})`,
+      `UEPB · ${ACADEMIC_CONFIG.discipline} · ${id.teamName || 'Equipe'}`,
       14,
       ph - 7,
     );
