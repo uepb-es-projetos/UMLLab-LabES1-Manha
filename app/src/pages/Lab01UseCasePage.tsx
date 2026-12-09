@@ -25,11 +25,25 @@ const ACTOR_SUGGESTIONS = ['Professor', 'Aluno', 'Cliente', 'Administrador', 'Em
 export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   projectName,
   data,
+  requirements,
   issues,
   onChange,
   onPrev,
   onNext,
 }) => {
+  const isVagaCerta = projectName.toLowerCase().includes('vagacerta');
+  const actorSuggestions = isVagaCerta
+    ? ['Representante da empresa', 'Administrador', ...ACTOR_SUGGESTIONS.filter((a) => a !== 'Empresa')]
+    : ACTOR_SUGGESTIONS;
+  const functionalReqs = requirements.filter((r) => r.kind === 'RF');
+  const vagaCertaUseCaseSuggestions = [
+    'Cadastrar vaga',
+    'Avaliar vaga',
+    'Consultar resultado da avaliação',
+    'Consultar sugestões de melhoria',
+    'Reavaliar vaga',
+    'Consultar histórico',
+  ];
   const [activePart, setActivePart] = useState<1 | 2 | 3>(1);
   const [actorName, setActorName] = useState('');
   const [ucName, setUcName] = useState('');
@@ -87,17 +101,20 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
     );
   };
 
-  const addUseCase = () => {
-    const clean = ucName.trim();
+  const addUseCase = (nameOverride?: string, requirementId?: string) => {
+    const clean = (nameOverride ?? ucName).trim();
     if (!clean) return;
     if (data.useCases.some((u) => u.name.toLowerCase() === clean.toLowerCase())) return;
     const actorsToLink =
       selectedActors.length > 0 ? selectedActors : data.actors.slice(0, 1).map((a) => a.id);
     onChange({
       ...data,
-      useCases: [...data.useCases, { id: createId('uc'), name: clean, actorIds: actorsToLink }],
+      useCases: [
+        ...data.useCases,
+        { id: createId('uc'), name: clean, actorIds: actorsToLink, requirementId },
+      ],
     });
-    setUcName('');
+    if (!nameOverride) setUcName('');
   };
 
   const addRelationship = () => {
@@ -175,7 +192,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
               </p>
 
               <div className="flex flex-wrap gap-1.5">
-                {ACTOR_SUGGESTIONS.map((sug) => (
+                {actorSuggestions.map((sug) => (
                   <button
                     key={sug}
                     type="button"
@@ -280,12 +297,52 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                     />
                     <button
                       type="button"
-                      onClick={addUseCase}
+                      onClick={() => addUseCase()}
                       className="inline-flex items-center gap-1 rounded bg-[#9E1B22] px-3.5 py-2 text-xs font-semibold text-white"
                     >
                       <Plus className="h-3.5 w-3.5" /> Adicionar
                     </button>
                   </div>
+
+                  {isVagaCerta && (
+                    <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 space-y-1.5">
+                      <p className="text-[11px] font-bold text-[#0F172A]">
+                        Sugestão inicial (VagaCerta) — clique para adicionar ao diagrama:
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {vagaCertaUseCaseSuggestions.map((sug) => (
+                          <button
+                            key={sug}
+                            type="button"
+                            onClick={() => addUseCase(sug)}
+                            className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#334155] hover:border-[#9E1B22] hover:text-[#9E1B22]"
+                          >
+                            + {sug}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {functionalReqs.length > 0 && (
+                    <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 space-y-1.5">
+                      <p className="text-[11px] text-[#475569]">
+                        <strong className="text-[#0F172A]">Candidatos dos requisitos:</strong> nem todo requisito precisa virar um caso de uso independente (alguns são regras internas).
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                        {functionalReqs.map((req) => (
+                          <button
+                            key={req.id}
+                            type="button"
+                            onClick={() => addUseCase(req.title, req.id)}
+                            className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] text-[#334155] hover:border-[#9E1B22] hover:text-[#9E1B22]"
+                          >
+                            + {req.code}: {req.title}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
 
@@ -335,6 +392,11 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
               <p className="text-xs text-[#475569]">
                 Opcional: conecte funcionalidades que dependem uma da outra.
               </p>
+              <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[11px] text-[#334155] space-y-1">
+                <p><strong>Include:</strong> comportamento obrigatório reutilizado (seta aponta para o caso incluído).</p>
+                <p><strong>Extend:</strong> comportamento adicional sob condição (seta aponta para o caso base).</p>
+                <p><strong>Generalização:</strong> ator especializado herda interações (triângulo aponta para o ator genérico).</p>
+              </div>
 
               <select
                 value={relType}
@@ -442,6 +504,10 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
               )}
             </div>
           )}
+        </div>
+
+        <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[11px] text-[#475569]">
+          <strong className="text-[#0F172A]">Verificação:</strong> Os atores estão fora da fronteira? As funcionalidades iniciam por verbos? Os relacionamentos estão corretos?
         </div>
 
         <div className="flex justify-between gap-2">

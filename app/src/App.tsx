@@ -11,6 +11,7 @@ import { Lab04SequencePage } from './pages/Lab04SequencePage';
 import { DeliveryPage } from './pages/DeliveryPage';
 import {
   clearWorkspace,
+  createId,
   loadWorkspace,
   saveWorkspace,
 } from './storage/labStorage';
@@ -230,17 +231,91 @@ export function App() {
 
             {workspace.currentStep === 'prioritization' && (
               <PrioritizationPage
+                projectName={workspace.identification.projectName}
                 useCases={workspace.useCaseLab.useCases}
-                onChangePriority={(ucId, priority) =>
+                requirements={workspace.requirements}
+                mvpScope={workspace.mvpScope}
+                onAddUseCase={(name, priority = 'essential', requirementId) =>
+                  setWorkspace((prev) => ({
+                    ...prev,
+                    useCaseLab: {
+                      ...prev.useCaseLab,
+                      useCases: [
+                        ...prev.useCaseLab.useCases,
+                        {
+                          id: createId('uc'),
+                          name,
+                          actorIds: prev.useCaseLab.actors.slice(0, 1).map((a) => a.id),
+                          requirementId,
+                          priority,
+                          implementationDepth: 'complete',
+                        },
+                      ],
+                    },
+                  }))
+                }
+                onUpdateUseCase={(ucId, patch) =>
                   setWorkspace((prev) => ({
                     ...prev,
                     useCaseLab: {
                       ...prev.useCaseLab,
                       useCases: prev.useCaseLab.useCases.map((u) =>
-                        u.id === ucId ? { ...u, priority } : u,
+                        u.id === ucId ? { ...u, ...patch } : u,
                       ),
                     },
                   }))
+                }
+                onRemoveUseCase={(ucId) =>
+                  setWorkspace((prev) => ({
+                    ...prev,
+                    useCaseLab: {
+                      ...prev.useCaseLab,
+                      useCases: prev.useCaseLab.useCases.filter((u) => u.id !== ucId),
+                      relationships: prev.useCaseLab.relationships.filter(
+                        (r) => r.sourceId !== ucId && r.targetId !== ucId,
+                      ),
+                    },
+                  }))
+                }
+                onLoadVagaCertaProposal={() =>
+                  setWorkspace((prev) => {
+                    const actorIds = prev.useCaseLab.actors.slice(0, 1).map((a) => a.id);
+                    const proposal = [
+                      { name: 'RF01 — Cadastro de vaga', priority: 'essential' as const, implementationDepth: 'complete' as const, requirementId: 'req_vc_rf01' },
+                      { name: 'RF02 — Avaliação simplificada', priority: 'essential' as const, implementationDepth: 'simplified' as const, requirementId: 'req_vc_rf02' },
+                      { name: 'RF06 — Identificação de informações ausentes', priority: 'essential' as const, implementationDepth: 'simplified' as const, requirementId: 'req_vc_rf06' },
+                      { name: 'RF07 — Sugestões básicas de melhoria', priority: 'essential' as const, implementationDepth: 'simplified' as const, requirementId: 'req_vc_rf07' },
+                      { name: 'RF08 — Visualização do resultado da avaliação', priority: 'essential' as const, implementationDepth: 'complete' as const, requirementId: 'req_vc_rf08' },
+                      { name: 'RF03 — Comparação salarial', priority: 'complementary' as const, requirementId: 'req_vc_rf03' },
+                      { name: 'RF04 — Verificação da coerência dos requisitos', priority: 'complementary' as const, requirementId: 'req_vc_rf04' },
+                      { name: 'RF05 — Verificação de linguagem excludente', priority: 'complementary' as const, requirementId: 'req_vc_rf05' },
+                      { name: 'RF09 — Reavaliação após edição', priority: 'complementary' as const, requirementId: 'req_vc_rf09' },
+                      { name: 'RF10 — Conta com histórico', priority: 'future' as const, requirementId: 'req_vc_rf10' },
+                    ];
+                    return {
+                      ...prev,
+                      useCaseLab: {
+                        ...prev.useCaseLab,
+                        useCases: proposal.map((p) => ({
+                          id: createId('uc'),
+                          actorIds,
+                          ...p,
+                        })),
+                      },
+                      mvpScope: {
+                        ...prev.mvpScope,
+                        expectedOutcome:
+                          prev.mvpScope.expectedOutcome ||
+                          'Cadastrar vaga -> Identificar informações ausentes -> Avaliar critérios -> Calcular pontuação -> Apresentar alertas e sugestões -> Visualizar resultado.',
+                        simplifiedCriteriaNote:
+                          prev.mvpScope.simplifiedCriteriaNote ||
+                          'Demonstração com dados fictícios (sem autenticação); documentar os critérios considerados na avaliação simplificada.',
+                      },
+                    };
+                  })
+                }
+                onUpdateMvpScope={(mvpScope) =>
+                  setWorkspace((prev) => ({ ...prev, mvpScope }))
                 }
                 onPrev={() => goToStep('lab-01')}
                 onNext={() => goToStep('lab-03')}
@@ -249,6 +324,7 @@ export function App() {
 
             {(workspace.currentStep === 'lab-03' || workspace.currentStep === 'lab-02') && (
               <Lab03ClassPage
+                projectName={workspace.identification.projectName}
                 data={workspace.classLab}
                 issues={allIssues.filter((i) => i.lab === 'lab-03')}
                 onChange={(classLab) => setWorkspace((prev) => ({ ...prev, classLab }))}
@@ -259,6 +335,7 @@ export function App() {
 
             {workspace.currentStep === 'lab-04' && (
               <Lab04SequencePage
+                projectName={workspace.identification.projectName}
                 data={workspace.sequenceLab}
                 defaultFeatureName={workspace.useCaseLab.useCases[0]?.name ?? ''}
                 useCases={workspace.useCaseLab.useCases}

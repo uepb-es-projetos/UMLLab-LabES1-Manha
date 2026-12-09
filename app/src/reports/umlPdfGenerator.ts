@@ -123,16 +123,12 @@ export async function generateUmlPdfReport(
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(255, 255, 255);
-  doc.text(ACADEMIC_CONFIG.institutionUpper, marginX + 4, y + 7);
+  doc.text(`${ACADEMIC_CONFIG.institutionUpper} — CAMPUS VII`, marginX + 4, y + 7);
   doc.setFontSize(9.5);
-  doc.text(ACADEMIC_CONFIG.disciplineUpper, marginX + 4, y + 12.5);
+  doc.text(`${ACADEMIC_CONFIG.discipline} · Profª. ${ACADEMIC_CONFIG.professor}`, marginX + 4, y + 12.5);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.8);
-  doc.text(
-    `${ACADEMIC_CONFIG.activityTitle}  |  Professora: ${ACADEMIC_CONFIG.professor}`,
-    marginX + 4,
-    y + 18.5,
-  );
+  doc.text(ACADEMIC_CONFIG.activityTitle, marginX + 4, y + 18.5);
   y += 31;
 
   // Tabela de Identificação da Equipe
@@ -157,26 +153,27 @@ export async function generateUmlPdfReport(
   addParagraph(`Problema que o sistema pretende resolver: ${id.problemStatement || 'Não informado.'}`);
 
   // Plano de Implementação do MVP (Fevereiro)
-  addSectionTitle('2. Plano de Implementação do MVP (Entrega de Fevereiro)');
+  addSectionTitle('2. Escopo de Implementação de Fevereiro (MVP)');
   if (workspace.useCaseLab.useCases.length === 0) {
     addParagraph('Nenhuma funcionalidade cadastrada para priorização.');
   } else {
-    const priorityLabel = (p?: string) =>
-      p === 'complementary'
-        ? 'Complementar (se houver tempo)'
-        : p === 'future'
-        ? 'Futura (próxima etapa)'
-        : 'Essencial (fevereiro)';
+    const priorityLabel = (p?: string, depth?: string) => {
+      if (p === 'complementary') return 'Complementar (se houver tempo)';
+      if (p === 'future') return 'Futura (próxima etapa)';
+      return depth === 'simplified'
+        ? 'Essencial — Simplificada (fevereiro)'
+        : 'Essencial — Completa (fevereiro)';
+    };
     autoTable(doc, {
       startY: y,
       margin: { left: marginX, right: marginX },
       theme: 'striped',
       styles: { fontSize: 8.3, cellPadding: 2 },
       headStyles: { fillColor: [15, 23, 42], textColor: 255 },
-      head: [['Funcionalidade', 'Classificação MVP', 'Atores Associados']],
+      head: [['Funcionalidade', 'Classificação / Escopo', 'Atores Associados']],
       body: workspace.useCaseLab.useCases.map((uc) => [
         uc.name,
-        priorityLabel(uc.priority),
+        priorityLabel(uc.priority, uc.implementationDepth),
         uc.actorIds
           .map((aid) => workspace.useCaseLab.actors.find((a) => a.id === aid)?.name)
           .filter(Boolean)
@@ -186,8 +183,46 @@ export async function generateUmlPdfReport(
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
   }
 
+  // Pré-requisitos de implementação e Conhecimentos
+  addSectionTitle('3. Pré-requisitos de Implementação e Aprendizagem');
+  const skills = workspace.mvpScope?.skills ?? [];
+  if (skills.length === 0) {
+    addParagraph('Nenhum pré-requisito técnico mapeado nesta etapa.');
+  } else {
+    const areaLabel = (a: string) =>
+      a === 'interface' ? 'Interface' : a === 'logic' ? 'Lógica' : a === 'data' ? 'Dados' : 'Testes';
+    const masteryLabel = (m: string) =>
+      m === 'known' ? 'Já sabemos' : m === 'practice' ? 'Precisamos praticar' : 'Precisamos aprender';
+    autoTable(doc, {
+      startY: y,
+      margin: { left: marginX, right: marginX },
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+      head: [['Área', 'Funcionalidade', 'Conhecimento Técnico', 'Situação']],
+      body: skills.map((sk) => [
+        areaLabel(sk.area),
+        sk.requirementCode ? `${sk.requirementCode} — ${sk.featureName}` : sk.featureName,
+        sk.topic,
+        masteryLabel(sk.mastery),
+      ]),
+    });
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
+  }
+
+  // Resultado Esperado na Entrega de Fevereiro
+  addSectionTitle('4. Resultado Esperado na Entrega de Fevereiro');
+  addParagraph(
+    `Resultado esperado: ${workspace.mvpScope?.expectedOutcome || 'Não informado.'}`,
+  );
+  if (workspace.mvpScope?.simplifiedCriteriaNote) {
+    addParagraph(
+      `Critérios simplificados / limitações do MVP: ${workspace.mvpScope.simplifiedCriteriaNote}`,
+    );
+  }
+
   // Resultado das Verificações Estruturais
-  addSectionTitle('3. Resultado das Verificações Estruturais');
+  addSectionTitle('5. Resultado das Verificações Estruturais');
   if (issues.length === 0) {
     addParagraph(
       'Nenhuma inconsistência estrutural detectada automaticamente. Observação: a avaliação conceitual dos diagramas será realizada pela professora.',

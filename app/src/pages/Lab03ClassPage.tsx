@@ -12,6 +12,7 @@ import type {
 } from '../types/uml';
 
 interface Lab03ClassPageProps {
+  projectName?: string;
   data: ClassLabData;
   issues: ValidationIssue[];
   onChange: (next: ClassLabData) => void;
@@ -38,12 +39,17 @@ const MULTIPLICITIES: Array<{ value: Multiplicity; label: string }> = [
 ];
 
 export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
+  projectName = '',
   data,
   issues,
   onChange,
   onPrev,
   onNext,
 }) => {
+  const isVagaCerta = projectName.toLowerCase().includes('vagacerta');
+  const classSuggestions = isVagaCerta
+    ? ['Vaga', 'Avaliacao', 'CriterioAvaliacao', 'Alerta', 'Sugestao', 'Empresa']
+    : CLASS_SUGGESTIONS;
   const [activePart, setActivePart] = useState<1 | 2 | 3>(1);
   const [className, setClassName] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
@@ -239,11 +245,14 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
           {activePart === 1 && (
             <div className="space-y-3 pt-1">
               <p className="text-xs text-[#475569]">
-                Quais elementos principais existem no sistema?
+                Quais elementos principais existem no sistema? Priorize as classes do MVP.
+              </p>
+              <p className="text-[11px] text-[#64748B]">
+                <strong>Classe vs Banco de Dados:</strong> uma classe reúne dados e comportamentos no código; tabela é apenas armazenamento.
               </p>
 
               <div className="flex flex-wrap gap-1.5">
-                {CLASS_SUGGESTIONS.map((s) => (
+                {classSuggestions.map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -520,6 +529,10 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
               )}
             </div>
           )}
+        </div>
+
+        <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[11px] text-[#475569]">
+          <strong className="text-[#0F172A]">Verificação:</strong> Os atributos possuem tipos? Os métodos representam comportamentos? As ligações possuem multiplicidades quando aplicáveis?
         </div>
 
         <div className="flex justify-between gap-2">

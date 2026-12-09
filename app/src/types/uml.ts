@@ -23,7 +23,7 @@ export interface ProjectRequirement {
   id: string;
   code: string;
   title: string;
-  kind: 'RF' | 'HU';
+  kind: 'RF' | 'RNF' | 'HU';
 }
 
 // ---------------- LAB 01: CASOS DE USO ----------------
@@ -37,6 +37,7 @@ export interface UseCaseActor {
 }
 
 export type FeaturePriority = 'essential' | 'complementary' | 'future';
+export type ImplementationDepth = 'complete' | 'simplified';
 
 export interface UseCaseItem {
   id: string;
@@ -44,6 +45,25 @@ export interface UseCaseItem {
   actorIds: string[];
   requirementId?: string;
   priority?: FeaturePriority;
+  implementationDepth?: ImplementationDepth;
+  mvpNotes?: string;
+}
+
+export type SkillMastery = 'known' | 'practice' | 'learn';
+
+export interface ImplementationSkillItem {
+  id: string;
+  requirementCode?: string;
+  featureName: string;
+  area: 'interface' | 'logic' | 'data' | 'tests';
+  topic: string;
+  mastery: SkillMastery;
+}
+
+export interface MvpScopeData {
+  expectedOutcome: string;
+  simplifiedCriteriaNote: string;
+  skills: ImplementationSkillItem[];
 }
 
 export type UseCaseRelationType = 'include' | 'extend' | 'generalization';
@@ -211,6 +231,7 @@ export interface UmlLabWorkspace {
   identification: StudentIdentification;
   requirements: ProjectRequirement[];
   useCaseLab: UseCaseLabData;
+  mvpScope: MvpScopeData;
   activityLab: ActivityLabData;
   classLab: ClassLabData;
   sequenceLab: SequenceLabData;

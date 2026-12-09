@@ -1,4 +1,4 @@
-import type { ClassShift } from '../types/uml';
+import type { ClassShift, ProjectRequirement } from '../types/uml';
 
 export interface ClassTeamInfo {
   id: string;
@@ -7,6 +7,7 @@ export interface ClassTeamInfo {
   problemStatement: string;
   po: string;
   integrantes: string;
+  preloadedRequirements?: ProjectRequirement[];
 }
 
 export const ACTIVE_SHIFT: ClassShift = 'MANHA';
@@ -96,12 +97,31 @@ export const TEAMS_BY_SHIFT: Record<ClassShift, ClassTeamInfo[]> = {
       id: 'E3',
       name: 'VagaCerta',
       description:
-        'Aplicação web para avaliação prévia da qualidade e do alinhamento ao mercado local de vagas elaboradas por PMEs de Patos-PB antes de sua publicação.',
+        'Aplicação web para avaliar vagas de emprego de pequenas e médias empresas de Patos-PB antes da sua divulgação (público principal: donos, sócios e gerentes de PMEs).',
       problemStatement:
         'Vagas publicadas por PMEs locais com descrições incompletas ou desalinhadas ao mercado de Patos-PB, reduzindo a qualidade das candidaturas.',
       po: 'Thadeu Alves Lima',
       integrantes:
         'Thadeu Alves Lima (PO), Brendon Sobral Matias (Requisitos e UX), Fabio de Caldas Batista Filho (Requisitos e UX), Júlio César Morais de Carvalho (Qualidade e Doc), Gustavo Benjamin Carreiro (Qualidade e Doc)',
+      preloadedRequirements: [
+        { id: 'req_vc_rf01', code: 'RF01', title: 'Cadastro de vaga', kind: 'RF' },
+        { id: 'req_vc_rf02', code: 'RF02', title: 'Avaliação antes de publicar', kind: 'RF' },
+        { id: 'req_vc_rf03', code: 'RF03', title: 'Comparação de salário com o mercado', kind: 'RF' },
+        { id: 'req_vc_rf04', code: 'RF04', title: 'Verificação da coerência dos requisitos', kind: 'RF' },
+        { id: 'req_vc_rf05', code: 'RF05', title: 'Verificação de linguagem excludente', kind: 'RF' },
+        { id: 'req_vc_rf06', code: 'RF06', title: 'Alerta de informações ausentes', kind: 'RF' },
+        { id: 'req_vc_rf07', code: 'RF07', title: 'Sugestões de melhoria com justificativa', kind: 'RF' },
+        { id: 'req_vc_rf08', code: 'RF08', title: 'Relatório de avaliação', kind: 'RF' },
+        { id: 'req_vc_rf09', code: 'RF09', title: 'Reavaliação após edição', kind: 'RF' },
+        { id: 'req_vc_rf10', code: 'RF10', title: 'Conta com histórico', kind: 'RF' },
+        { id: 'req_vc_rnf01', code: 'RNF01', title: 'Usabilidade', kind: 'RNF' },
+        { id: 'req_vc_rnf02', code: 'RNF02', title: 'Avaliação em até 10 segundos', kind: 'RNF' },
+        { id: 'req_vc_rnf03', code: 'RNF03', title: 'Português do Brasil e linguagem simples', kind: 'RNF' },
+        { id: 'req_vc_rnf04', code: 'RNF04', title: 'Compatibilidade e responsividade', kind: 'RNF' },
+        { id: 'req_vc_rnf05', code: 'RNF05', title: 'Segurança e privacidade', kind: 'RNF' },
+        { id: 'req_vc_rnf06', code: 'RNF06', title: 'Transparência e consistência da avaliação', kind: 'RNF' },
+        { id: 'req_vc_rnf07', code: 'RNF07', title: 'Manutenibilidade dos dados de referência', kind: 'RNF' },
+      ],
     },
     {
       id: 'E4',

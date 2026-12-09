@@ -14,6 +14,7 @@ import type {
 } from '../types/uml';
 
 interface Lab04SequencePageProps {
+  projectName?: string;
   data: SequenceLabData;
   defaultFeatureName: string;
   useCases?: UseCaseItem[];
@@ -26,6 +27,7 @@ interface Lab04SequencePageProps {
 }
 
 export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
+  projectName = '',
   data,
   defaultFeatureName,
   useCases = [],
@@ -36,6 +38,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   onPrev,
   onNext,
 }) => {
+  const isVagaCerta = projectName.toLowerCase().includes('vagacerta');
   const [activePart, setActivePart] = useState<1 | 2>(1);
   const [pName, setPName] = useState('');
   const [pKind, setPKind] = useState<SequenceParticipantKind>('control');
@@ -154,8 +157,21 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
             <div className="space-y-3 pt-1">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-[#0F172A]">
-                  Qual funcionalidade está acontecendo?
+                  Qual funcionalidade essencial do MVP está acontecendo?
                 </label>
+                <p className="text-[11px] text-[#64748B]">
+                  Use como referência o <strong>C4 Model</strong> da equipe (adicione apenas os participantes necessários à sua arquitetura).
+                </p>
+                {isVagaCerta && (
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[11px] text-[#334155] space-y-1">
+                    <p className="font-bold text-[#0F172A]">
+                      Roteiro sugerido (VagaCerta — Avaliar vaga antes da publicação):
+                    </p>
+                    <p>
+                      1. Empresa informa dados da vaga → 2. Interface envia para a aplicação → 3. Aplicação verifica informações → 4. Executa critérios → 5. Calcula pontuação → 6. Gera alertas e sugestões → 7. Interface apresenta o resultado.
+                    </p>
+                  </div>
+                )}
                 {useCases.length > 0 && (
                   <select
                     value=""
@@ -418,6 +434,10 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
               )}
             </div>
           )}
+        </div>
+
+        <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[11px] text-[#475569]">
+          <strong className="text-[#0F172A]">Verificação:</strong> Os participantes correspondem à arquitetura? As mensagens estão na ordem correta? O fluxo possui um resultado final?
         </div>
 
         <div className="flex justify-between gap-2">

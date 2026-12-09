@@ -6,7 +6,7 @@ export const ACADEMIC_CONFIG = {
   campus: 'Campus VII · Patos-PB',
   discipline: 'Laboratório de Engenharia de Software I',
   disciplineUpper: 'LABORATÓRIO DE ENGENHARIA DE SOFTWARE I',
-  activityTitle: 'ATIVIDADE PRÁTICA — MODELAGEM UML',
+  activityTitle: 'MODELAGEM UML E DEFINIÇÃO DO MVP',
   platformName: 'UML Lab — Laboratório Interativo de Modelagem UML',
   platformShort: 'UML Lab — Modelagem de Software',
   professor: 'Rebeca Barbosa Lourenço',

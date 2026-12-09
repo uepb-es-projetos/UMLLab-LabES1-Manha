@@ -28,11 +28,16 @@ export function createEmptyWorkspace(
       systemDescription: team ? team.description : '',
       problemStatement: team ? team.problemStatement : '',
     },
-    requirements: [],
+    requirements: team?.preloadedRequirements ? [...team.preloadedRequirements] : [],
     useCaseLab: {
       actors: [],
       useCases: [],
       relationships: [],
+    },
+    mvpScope: {
+      expectedOutcome: '',
+      simplifiedCriteriaNote: '',
+      skills: [],
     },
     activityLab: {
       selectedUseCaseId: '',
@@ -77,8 +82,12 @@ export function loadWorkspace(
       ...base,
       ...parsed,
       identification: mergedId,
-      requirements: Array.isArray(parsed.requirements) ? parsed.requirements : [],
+      requirements:
+        Array.isArray(parsed.requirements) && parsed.requirements.length > 0
+          ? parsed.requirements
+          : base.requirements,
       useCaseLab: { ...base.useCaseLab, ...(parsed.useCaseLab ?? {}) },
+      mvpScope: { ...base.mvpScope, ...(parsed.mvpScope ?? {}) },
       activityLab: { ...base.activityLab, ...(parsed.activityLab ?? {}) },
       classLab: { ...base.classLab, ...(parsed.classLab ?? {}) },
       sequenceLab: { ...base.sequenceLab, ...(parsed.sequenceLab ?? {}) },
