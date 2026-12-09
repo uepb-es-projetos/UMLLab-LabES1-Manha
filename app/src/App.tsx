@@ -112,10 +112,10 @@ export function App() {
             <img
               src="./logo_uepb.png"
               alt="Universidade Estadual da Paraíba"
-              className="h-12 w-auto object-contain cursor-pointer"
+              className="h-16 sm:h-20 w-auto object-contain cursor-pointer"
               onClick={handleBackToProjects}
             />
-            <div className="h-9 w-px bg-[#CBD5E1]" />
+            <div className="h-12 w-px bg-[#CBD5E1]" />
             <div>
               <h1 className="text-[15px] font-bold text-[#0F172A] leading-tight">
                 {ACADEMIC_CONFIG.discipline}
