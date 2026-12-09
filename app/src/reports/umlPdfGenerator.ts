@@ -18,8 +18,8 @@ export interface GeneratedUmlPdf {
 }
 
 export function buildUmlPdfFileName(workspace: UmlLabWorkspace): string {
-  const team = sanitizeFileNamePart(workspace.identification.teamName);
-  return `UML_LAB_${team}.pdf`;
+  const team = sanitizeFileNamePart(workspace.identification.teamName || workspace.identification.projectName);
+  return `UML_${team}.pdf`;
 }
 
 async function svgElementToPngDataUrl(

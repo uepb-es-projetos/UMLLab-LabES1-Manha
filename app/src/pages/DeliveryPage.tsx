@@ -166,7 +166,7 @@ export const DeliveryPage: React.FC<DeliveryPageProps> = ({
 
           {pdfResult ? (
             <iframe
-              src={pdfResult.blobUrl}
+              src={`${pdfResult.blobUrl}#toolbar=0&navpanes=0`}
               title="Pré-visualização do Relatório PDF"
               className="w-full h-[560px] bg-white"
             />

@@ -70,6 +70,6 @@ describe('UML Lab — Validações, Storage e PDF por Equipe', () => {
   it('gera o nome do arquivo PDF no padrão por equipe', () => {
     const ws = createEmptyWorkspace();
     ws.identification.teamName = 'E1 · Sertão Ágil';
-    expect(buildUmlPdfFileName(ws)).toBe('UML_LAB_E1_SERTAO_AGIL.pdf');
+    expect(buildUmlPdfFileName(ws)).toBe('UML_E1_SERTAO_AGIL.pdf');
   });
 });
