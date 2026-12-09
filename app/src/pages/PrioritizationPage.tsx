@@ -27,8 +27,30 @@ export const PrioritizationPage: React.FC<PrioritizationPageProps> = ({
             Priorização de funcionalidades
           </h2>
           <p className="mt-0.5 text-xs text-[#64748B]">
-            Classifique o que será implementado em fevereiro.
+            Defina o que entra na primeira versão funcional do sistema (entrega de fevereiro).
           </p>
+        </div>
+
+        {/* Critérios para escolher o MVP */}
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          <div className="rounded border border-emerald-200 bg-emerald-50/60 p-3 text-[11.5px]">
+            <p className="font-bold text-emerald-900">Essencial (MVP · Fevereiro)</p>
+            <p className="mt-1 text-emerald-900/90 leading-relaxed">
+              Sem ela o sistema não cumpre o objetivo principal? Resolve a dor central do usuário e cabe no prazo de fevereiro?
+            </p>
+          </div>
+          <div className="rounded border border-amber-200 bg-amber-50/60 p-3 text-[11.5px]">
+            <p className="font-bold text-amber-900">Complementar</p>
+            <p className="mt-1 text-amber-900/90 leading-relaxed">
+              Melhora o uso (editar, filtrar, exportar), mas o sistema já funciona sem ela na primeira entrega?
+            </p>
+          </div>
+          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11.5px]">
+            <p className="font-bold text-[#0F172A]">Futura</p>
+            <p className="mt-1 text-[#475569] leading-relaxed">
+              Recurso avançado (relatórios, notificações, integrações extras) que pode ficar para uma próxima etapa?
+            </p>
+          </div>
         </div>
 
         {useCases.length === 0 ? (
