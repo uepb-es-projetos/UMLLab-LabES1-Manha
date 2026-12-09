@@ -118,9 +118,9 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
           {/* 1. Funcionalidade */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-[#0F172A]">
-              Qual funcionalidade você vai detalhar?
+              Qual funcionalidade (de Casos de Uso) você vai detalhar?
             </label>
-            {useCases.length > 0 && (
+            {useCases.length > 0 ? (
               <select
                 value={data.selectedUseCaseId}
                 onChange={(e) => {
@@ -133,13 +133,25 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
                 }}
                 className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs font-semibold"
               >
-                <option value="">Escolher do passo anterior...</option>
+                <option value="">Escolher funcionalidade cadastrada em Casos de Uso...</option>
                 {useCases.map((uc) => (
                   <option key={uc.id} value={uc.id}>
                     {uc.name}
                   </option>
                 ))}
               </select>
+            ) : (
+              <p className="text-[11.5px] text-[#64748B]">
+                Nenhuma funcionalidade cadastrada no LAB 01 ainda.{' '}
+                <button
+                  type="button"
+                  onClick={onPrev}
+                  className="font-semibold text-[#9E1B22] hover:underline"
+                >
+                  Cadastrar em Casos de Uso
+                </button>{' '}
+                ou digite abaixo:
+              </p>
             )}
             <input
               type="text"

@@ -239,7 +239,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
           {activePart === 2 && (
             <div className="space-y-3 pt-1">
               <p className="text-xs text-[#475569]">
-                Marque quem executa e digite a funcionalidade (começando com verbo).
+                <strong>Funcionalidades do sistema (Casos de Uso):</strong> marque quem usa e digite o que o sistema faz (ex.: Cadastrar usuário, Consultar dados, Solicitar serviço).
               </p>
 
               {data.actors.length === 0 ? (

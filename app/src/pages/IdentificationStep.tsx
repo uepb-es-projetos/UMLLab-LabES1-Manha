@@ -73,7 +73,7 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
               Contexto do Projeto da Equipe
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              As informações da equipe já estão preenchidas. Revise se desejar e avance para os diagramas UML.
+              Revise os dados da equipe. Na próxima etapa (Casos de Uso), você vai listar quem usa o sistema e suas principais funcionalidades.
             </p>
           </div>
 
