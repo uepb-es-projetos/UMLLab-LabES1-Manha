@@ -183,31 +183,13 @@ export async function generateUmlPdfReport(
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
   }
 
-  // Pré-requisitos de implementação e Conhecimentos
-  addSectionTitle('3. Pré-requisitos de Implementação e Aprendizagem');
+  // Conhecimentos necessários para implementar o MVP
+  addSectionTitle('3. Conhecimentos Técnicos para o MVP');
   const skills = workspace.mvpScope?.skills ?? [];
   if (skills.length === 0) {
-    addParagraph('Nenhum pré-requisito técnico mapeado nesta etapa.');
+    addParagraph('Nenhum assunto técnico adicional informado.');
   } else {
-    const areaLabel = (a: string) =>
-      a === 'interface' ? 'Interface' : a === 'logic' ? 'Lógica' : a === 'data' ? 'Dados' : 'Testes';
-    const masteryLabel = (m: string) =>
-      m === 'known' ? 'Já sabemos' : m === 'practice' ? 'Precisamos praticar' : 'Precisamos aprender';
-    autoTable(doc, {
-      startY: y,
-      margin: { left: marginX, right: marginX },
-      theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2 },
-      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
-      head: [['Área', 'Funcionalidade', 'Conhecimento Técnico', 'Situação']],
-      body: skills.map((sk) => [
-        areaLabel(sk.area),
-        sk.requirementCode ? `${sk.requirementCode} — ${sk.featureName}` : sk.featureName,
-        sk.topic,
-        masteryLabel(sk.mastery),
-      ]),
-    });
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
+    addParagraph(skills.map((sk) => `• ${sk.topic}`).join('\n'));
   }
 
   // Resultado Esperado na Entrega de Fevereiro
