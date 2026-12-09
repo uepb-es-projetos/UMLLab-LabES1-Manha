@@ -2,6 +2,30 @@ import type { Multiplicity, UmlLabWorkspace, ValidationIssue } from '../types/um
 
 const VALID_MULTIPLICITIES = new Set<Multiplicity>(['1', '0..1', '0..*', '1..*']);
 
+function hasCycle(edges: Array<{ source: string; target: string }>): boolean {
+  const adj = new Map<string, string[]>();
+  for (const e of edges) {
+    const list = adj.get(e.source) ?? [];
+    list.push(e.target);
+    adj.set(e.source, list);
+  }
+  const state = new Map<string, 0 | 1 | 2>();
+  const dfs = (node: string): boolean => {
+    state.set(node, 1);
+    for (const next of adj.get(node) ?? []) {
+      const s = state.get(next) ?? 0;
+      if (s === 1) return true;
+      if (s === 0 && dfs(next)) return true;
+    }
+    state.set(node, 2);
+    return false;
+  };
+  for (const key of adj.keys()) {
+    if ((state.get(key) ?? 0) === 0 && dfs(key)) return true;
+  }
+  return false;
+}
+
 export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
@@ -49,7 +73,20 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
     });
   }
 
+  const seenActors = new Set<string>();
   for (const actor of actors) {
+    const norm = actor.name.trim().toLowerCase();
+    if (norm && seenActors.has(norm)) {
+      issues.push({
+        id: `uc-actor-dup-${actor.id}`,
+        lab: 'lab-01',
+        severity: 'error',
+        title: `Ator duplicado: "${actor.name}".`,
+        howToFix: 'Remova o ator repetido e associe as funcionalidades a um único ator.',
+      });
+    }
+    seenActors.add(norm);
+
     const hasUseCase = useCases.some((uc) => uc.actorIds.includes(actor.id));
     const hasGen = relationships.some(
       (r) => r.type === 'generalization' && (r.sourceId === actor.id || r.targetId === actor.id),
@@ -65,7 +102,20 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
     }
   }
 
+  const seenUcs = new Set<string>();
   for (const uc of useCases) {
+    const norm = uc.name.trim().toLowerCase();
+    if (norm && seenUcs.has(norm)) {
+      issues.push({
+        id: `uc-dup-${uc.id}`,
+        lab: 'lab-01',
+        severity: 'warning',
+        title: `Caso de uso duplicado: "${uc.name}".`,
+        howToFix: 'Não duplique funcionalidades; associe múltiplos atores ao mesmo caso de uso.',
+      });
+    }
+    seenUcs.add(norm);
+
     const hasActor = uc.actorIds.some((aid) => actors.some((a) => a.id === aid));
     const isIncludedOrExtended = relationships.some(
       (r) => (r.type === 'include' || r.type === 'extend') && (r.sourceId === uc.id || r.targetId === uc.id),
@@ -117,8 +167,30 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
     }
   }
 
+  const actorGenEdges = relationships
+    .filter((r) => r.type === 'generalization')
+    .map((r) => ({ source: r.sourceId, target: r.targetId }));
+  if (hasCycle(actorGenEdges)) {
+    issues.push({
+      id: 'uc-circular-gen',
+      lab: 'lab-01',
+      severity: 'error',
+      title: 'Generalização circular detectada entre atores.',
+      howToFix: 'Um ator não pode herdar direta ou indiretamente de si mesmo. Remova o ciclo.',
+    });
+  }
+
   // 2. LAB 02 — Atividades
   const act = workspace.activityLab;
+  if (act.selectedUseCaseId && !useCases.some((u) => u.id === act.selectedUseCaseId)) {
+    issues.push({
+      id: 'act-stale-usecase-ref',
+      lab: 'lab-02',
+      severity: 'warning',
+      title: 'A funcionalidade referenciada do LAB 01 foi removida ou alterada.',
+      howToFix: 'Selecione novamente uma funcionalidade atualizada do LAB 01.',
+    });
+  }
   if (!act.featureName.trim()) {
     issues.push({
       id: 'act-no-feature',
@@ -155,7 +227,7 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
             severity: 'error',
             title: `Decisão incompleta na etapa ${idx + 1}.`,
             howToFix:
-              'Preencha a condição verificada, o que acontece se for verdadeira e o que acontece se for falsa.',
+              'Preencha a condição verificada, o caminho [Sim] e o caminho [Não].',
           });
         }
       }
@@ -185,6 +257,15 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
 
   const seenNames = new Map<string, number>();
   for (const c of cls.classes) {
+    if (!c.name.trim()) {
+      issues.push({
+        id: `cls-unnamed-${c.id}`,
+        lab: 'lab-03',
+        severity: 'error',
+        title: 'Existe uma classe sem nome definido.',
+        howToFix: 'Informe um nome claro no singular para cada classe (ex.: Aluno, Turma).',
+      });
+    }
     const norm = c.name.trim().toLowerCase();
     seenNames.set(norm, (seenNames.get(norm) ?? 0) + 1);
     if (c.attributes.length === 0 && c.methods.length === 0) {
@@ -193,7 +274,7 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
         lab: 'lab-03',
         severity: 'warning',
         title: `A classe "${c.name}" não possui atributos nem operações.`,
-        howToFix: `Adicione as informações (atributos) e operações (métodos) pertencentes a "${c.name}".`,
+        howToFix: `Adicione as informações (atributos) pertencentes a "${c.name}".`,
       });
     }
   }
@@ -232,6 +313,19 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
         });
       }
     }
+  }
+
+  const classGenEdges = cls.relationships
+    .filter((r) => r.kind === 'generalization')
+    .map((r) => ({ source: r.sourceClassId, target: r.targetClassId }));
+  if (hasCycle(classGenEdges)) {
+    issues.push({
+      id: 'cls-circular-gen',
+      lab: 'lab-03',
+      severity: 'error',
+      title: 'Herança circular detectada entre classes.',
+      howToFix: 'Uma classe não pode herdar direta ou indiretamente de si mesma. Remova o ciclo.',
+    });
   }
 
   // 4. LAB 04 — Sequência
@@ -275,7 +369,7 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
       id: 'delivery-reflection-missing',
       lab: 'delivery',
       severity: 'warning',
-      title: 'Respostas das questões finais da atividade individual ainda não preenchidas.',
+      title: 'Respostas das questões finais da atividade ainda não preenchidas.',
       howToFix: 'Responda às 3 perguntas curtas na etapa final antes de gerar o relatório PDF.',
     });
   }

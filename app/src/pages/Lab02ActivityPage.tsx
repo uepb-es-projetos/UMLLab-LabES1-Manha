@@ -2,9 +2,15 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { FeedbackBanner, PedagogicalBox } from '../components/PedagogicalBox';
+import { ACTIVITY_CONCEPTS } from '../config/umlConcepts';
 import { ActivitySvg } from '../diagrams/ActivitySvg';
 import { createId } from '../storage/labStorage';
-import type { ActivityLabData, UseCaseItem, ValidationIssue } from '../types/uml';
+import type {
+  ActivityLabData,
+  DecisionFalseOutcomeMode,
+  UseCaseItem,
+  ValidationIssue,
+} from '../types/uml';
 
 interface Lab02ActivityPageProps {
   data: ActivityLabData;
@@ -15,6 +21,8 @@ interface Lab02ActivityPageProps {
   onNext: () => void;
 }
 
+const SWIMLANE_OPTIONS = ['Usuário', 'Sistema', 'Administrador', 'Serviço externo'];
+
 export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
   data,
   useCases,
@@ -23,34 +31,44 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
   onPrev,
   onNext,
 }) => {
-  const [stepMode, setStepMode] = useState<'action' | 'decision'>('action');
+  const [stepMode, setStepMode] = useState<'action' | 'decision' | 'fork'>('action');
   const [actionText, setActionText] = useState('');
+  const [swimlane, setSwimlane] = useState('Usuário');
+
   const [decCondition, setDecCondition] = useState('');
   const [decTrueAction, setDecTrueAction] = useState('');
   const [decFalseAction, setDecFalseAction] = useState('');
+  const [decFalseMode, setDecFalseMode] = useState<DecisionFalseOutcomeMode>('return_previous');
+
+  const [parallelA, setParallelA] = useState('');
+  const [parallelB, setParallelB] = useState('');
+
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadExample = () => {
     onChange({
       selectedUseCaseId: useCases[0]?.id ?? '',
       featureName: useCases[0]?.name || 'Registrar frequência',
-      startTrigger: 'Professor abre a lista de chamada',
+      startTrigger: 'Professor abre a chamada da turma',
+      useSwimlanes: false,
       steps: [
-        { id: createId('act'), kind: 'action', label: 'Selecionar turma e aluno' },
-        { id: createId('act'), kind: 'action', label: 'Informar presença ou falta' },
+        { id: createId('act'), kind: 'action', label: 'Selecionar turma', swimlane: 'Usuário' },
+        { id: createId('act'), kind: 'action', label: 'Informar frequência', swimlane: 'Usuário' },
         {
           id: createId('dec'),
           kind: 'decision',
           label: 'Dados válidos?',
+          swimlane: 'Sistema',
           trueBranchLabel: 'Sim',
-          trueAction: 'Salvar frequência no sistema',
+          trueAction: 'Salvar frequência',
           falseBranchLabel: 'Não',
-          falseAction: 'Exibir erro e pedir correção',
+          falseAction: 'Informar erro',
+          falseOutcomeMode: 'return_previous',
         },
       ],
-      endOutcome: 'Confirmação exibida ao professor',
+      endOutcome: 'Confirmação exibida',
     });
-    setFeedback('Exemplo carregado! Veja no diagrama ao lado como os passos e a decisão aparecem.');
+    setFeedback('Exemplo carregado! Veja o fluxo com decisão e retorno automático para correção.');
   };
 
   const handleSelectUseCase = (ucId: string) => {
@@ -69,11 +87,16 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
       ...data,
       steps: [
         ...data.steps,
-        { id: createId('actstep'), kind: 'action', label: actionText.trim() },
+        {
+          id: createId('actstep'),
+          kind: 'action',
+          label: actionText.trim(),
+          swimlane: data.useSwimlanes ? swimlane : undefined,
+        },
       ],
     });
     setActionText('');
-    setFeedback('Passo adicionado ao fluxo entre Início e Fim.');
+    setFeedback('Ação adicionada: representa um passo concreto conectado ao fluxo.');
   };
 
   const addDecision = () => {
@@ -90,13 +113,39 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
           trueAction: decTrueAction.trim(),
           falseBranchLabel: 'Não',
           falseAction: decFalseAction.trim(),
+          falseOutcomeMode: decFalseMode,
         },
       ],
     });
     setDecCondition('');
     setDecTrueAction('');
     setDecFalseAction('');
-    setFeedback('Decisão (losango): divide o fluxo em dois caminhos conforme a resposta Sim ou Não.');
+    setFeedback(
+      decFalseMode === 'continue'
+        ? 'Decisão + mesclagem: os caminhos alternativos voltam a se unir no losango de mesclagem.'
+        : 'Decisão adicionada: divide o fluxo em caminhos alternativos com condições de guarda.',
+    );
+  };
+
+  const addFork = () => {
+    if (!parallelA.trim() || !parallelB.trim()) return;
+    onChange({
+      ...data,
+      steps: [
+        ...data.steps,
+        {
+          id: createId('fork'),
+          kind: 'fork',
+          label: 'Atividades paralelas',
+          parallelActions: [parallelA.trim(), parallelB.trim()],
+        },
+      ],
+    });
+    setParallelA('');
+    setParallelB('');
+    setFeedback(
+      'Paralelismo (Fork/Join): diferente da decisão (que escolhe UM caminho), aqui as duas ações ocorrem simultaneamente.',
+    );
   };
 
   const moveStep = (index: number, dir: -1 | 1) => {
@@ -110,7 +159,7 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
 
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
-      {/* LADO ESQUERDO — FLUXO SIMPLIFICADO */}
+      {/* LADO ESQUERDO */}
       <div className="lg:col-span-5 space-y-3.5">
         <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -127,17 +176,17 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
           </div>
 
           <PedagogicalBox
-            title="O que é este diagrama?"
-            explanation="É o passo a passo de uma funcionalidade: começa no círculo preto, segue cada ação em ordem, verifica decisões (Se / Senão) e termina no círculo final."
-            example="1. Selecionar turma → 2. Informar frequência → Dados válidos? (Sim: salvar | Não: corrigir)."
+            title="Como essa funcionalidade acontece? (Conceitos UML)"
+            explanation="Descreve o fluxo do início ao fim, com ações, decisões, caminhos alternativos, raias de responsabilidade e paralelismo opcional."
+            concepts={ACTIVITY_CONCEPTS}
           />
 
           <FeedbackBanner message={feedback} />
 
-          {/* Funcionalidade */}
-          <div className="space-y-1.5">
+          {/* Funcionalidade e Início */}
+          <div className="space-y-2">
             <label className="block text-xs font-bold text-[#0F172A]">
-              Qual funcionalidade você vai detalhar?
+              Funcionalidade e o que inicia o fluxo
             </label>
             {useCases.length > 0 && (
               <select
@@ -145,7 +194,7 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
                 onChange={(e) => handleSelectUseCase(e.target.value)}
                 className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold"
               >
-                <option value="">Escolher do LAB 01...</option>
+                <option value="">Selecionar caso de uso do LAB 01...</option>
                 {useCases.map((uc) => (
                   <option key={uc.id} value={uc.id}>
                     {uc.name}
@@ -157,94 +206,173 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
               type="text"
               value={data.featureName}
               onChange={(e) => onChange({ ...data, featureName: e.target.value })}
-              placeholder="Ou digite o nome da funcionalidade"
+              placeholder="Nome da funcionalidade"
               className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
             />
+            <input
+              type="text"
+              value={data.startTrigger}
+              onChange={(e) => onChange({ ...data, startTrigger: e.target.value })}
+              placeholder="O que inicia essa funcionalidade?"
+              className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+            />
+
+            <label className="inline-flex items-center gap-2 text-xs text-[#334155] cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={Boolean(data.useSwimlanes)}
+                onChange={(e) => onChange({ ...data, useSwimlanes: e.target.checked })}
+                className="rounded border-[#CBD5E1] text-[#9E1B22]"
+              />
+              <span>Exibir raias de responsabilidade (quem executa cada ação)</span>
+            </label>
           </div>
 
-          {/* Adicionar Passo ou Decisão */}
+          {/* Adicionar Etapa */}
           <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#0F172A]">
-                Adicionar ao passo a passo:
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#0F172A]">Adicionar etapa:</span>
               <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setStepMode('action')}
-                  className={`rounded px-2.5 py-1 ${
+                  className={`rounded px-2 py-1 ${
                     stepMode === 'action' ? 'bg-white text-[#9E1B22] shadow-sm' : 'text-[#64748B]'
                   }`}
                 >
-                  Passo normal
+                  Ação
                 </button>
                 <button
                   type="button"
                   onClick={() => setStepMode('decision')}
-                  className={`rounded px-2.5 py-1 ${
+                  className={`rounded px-2 py-1 ${
                     stepMode === 'decision' ? 'bg-white text-[#9E1B22] shadow-sm' : 'text-[#64748B]'
                   }`}
                 >
-                  Decisão (Se / Senão)
+                  Decisão (Se/Senão)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStepMode('fork')}
+                  className={`rounded px-2 py-1 ${
+                    stepMode === 'fork' ? 'bg-white text-[#9E1B22] shadow-sm' : 'text-[#64748B]'
+                  }`}
+                >
+                  Paralelo (opcional)
                 </button>
               </div>
             </div>
 
-            {stepMode === 'action' ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={actionText}
-                  onChange={(e) => setActionText(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addAction())}
-                  placeholder="Ex.: Preencher dados do formulário"
-                  className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={addAction}
-                  className="inline-flex items-center gap-1 rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218]"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Passo
-                </button>
+            {stepMode === 'action' && (
+              <div className="space-y-2">
+                {data.useSwimlanes && (
+                  <select
+                    value={swimlane}
+                    onChange={(e) => setSwimlane(e.target.value)}
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
+                  >
+                    {SWIMLANE_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        Quem realiza: {opt}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={actionText}
+                    onChange={(e) => setActionText(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addAction())}
+                    placeholder="Ex.: Selecionar turma"
+                    className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={addAction}
+                    className="inline-flex items-center gap-1 rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Ação
+                  </button>
+                </div>
               </div>
-            ) : (
+            )}
+
+            {stepMode === 'decision' && (
               <div className="space-y-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                 <input
                   type="text"
                   value={decCondition}
                   onChange={(e) => setDecCondition(e.target.value)}
-                  placeholder="Qual pergunta verificar? (Ex.: Dados válidos?)"
+                  placeholder="Condição verificada (Ex.: Dados válidos?)"
                   className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="text"
                   value={decTrueAction}
                   onChange={(e) => setDecTrueAction(e.target.value)}
-                  placeholder="Se SIM → o que acontece? (Ex.: Salvar no banco)"
+                  placeholder="Se [Sim] → (Ex.: Salvar informações)"
                   className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="text"
                   value={decFalseAction}
                   onChange={(e) => setDecFalseAction(e.target.value)}
-                  placeholder="Se NÃO → o que acontece? (Ex.: Mostrar erro)"
+                  placeholder="Se [Não] → (Ex.: Informar erro)"
                   className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
                 />
+                <select
+                  value={decFalseMode}
+                  onChange={(e) => setDecFalseMode(e.target.value as DecisionFalseOutcomeMode)}
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                >
+                  <option value="return_previous">Caminho [Não]: retorna para ação anterior (correção)</option>
+                  <option value="continue">Caminho [Não]: mescla de volta ao fluxo principal</option>
+                  <option value="end_activity">Caminho [Não]: encerra a atividade (cancelamento)</option>
+                </select>
                 <button
                   type="button"
                   onClick={addDecision}
                   disabled={!decCondition.trim() || !decTrueAction.trim() || !decFalseAction.trim()}
                   className="w-full rounded bg-[#9E1B22] py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218] disabled:opacity-50"
                 >
-                  + Inserir Decisão no Fluxo
+                  + Inserir Decisão
                 </button>
               </div>
             )}
 
-            {/* Lista visual do fluxo */}
+            {stepMode === 'fork' && (
+              <div className="space-y-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                <p className="text-[11px] text-[#64748B]">
+                  Use apenas para ações que acontecem ao mesmo tempo (Fork / Join).
+                </p>
+                <input
+                  type="text"
+                  value={parallelA}
+                  onChange={(e) => setParallelA(e.target.value)}
+                  placeholder="Ação simultânea 1 (Ex.: Gerar comprovante)"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  value={parallelB}
+                  onChange={(e) => setParallelB(e.target.value)}
+                  placeholder="Ação simultânea 2 (Ex.: Enviar notificação)"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={addFork}
+                  disabled={!parallelA.trim() || !parallelB.trim()}
+                  className="w-full rounded bg-[#0F172A] py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  + Inserir Bloco Paralelo
+                </button>
+              </div>
+            )}
+
             {data.steps.length > 0 && (
-              <ul className="space-y-1 max-h-48 overflow-y-auto pt-1">
+              <ul className="space-y-1 max-h-44 overflow-y-auto pt-1">
                 {data.steps.map((step, idx) => (
                   <li
                     key={step.id}
@@ -253,7 +381,11 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
                     <div className="min-w-0 truncate">
                       <span className="font-mono font-bold text-[#9E1B22] mr-1.5">{idx + 1}.</span>
                       <span className="font-semibold text-[#0F172A]">
-                        {step.kind === 'decision' ? `Se (${step.label})` : step.label}
+                        {step.kind === 'decision'
+                          ? `Decisão: ${step.label}`
+                          : step.kind === 'fork'
+                          ? `Paralelo: ${(step.parallelActions ?? []).join(' + ')}`
+                          : step.label}
                       </span>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
@@ -289,10 +421,9 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
             )}
           </div>
 
-          {/* Fim */}
           <div className="border-t border-[#E2E8F0] pt-3 space-y-1">
             <label className="block text-xs font-bold text-[#0F172A]">
-              Como a funcionalidade termina?
+              Em qual momento essa funcionalidade termina?
             </label>
             <input
               type="text"

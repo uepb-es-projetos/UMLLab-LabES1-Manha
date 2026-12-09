@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { FeedbackBanner, PedagogicalBox } from '../components/PedagogicalBox';
+import { USE_CASE_CONCEPTS } from '../config/umlConcepts';
 import { UseCaseSvg } from '../diagrams/UseCaseSvg';
 import { createId } from '../storage/labStorage';
 import type {
+  ActorKind,
   ProjectRequirement,
   UseCaseLabData,
   UseCaseRelationType,
@@ -21,7 +23,13 @@ interface Lab01UseCasePageProps {
   onNext: () => void;
 }
 
-const ACTOR_SUGGESTIONS = ['Usuário', 'Cliente', 'Professor', 'Aluno', 'Administrador'];
+const ACTOR_SUGGESTIONS: Array<{ name: string; kind: ActorKind; role: string }> = [
+  { name: 'Professor', kind: 'person', role: 'Registra frequência e lança notas' },
+  { name: 'Aluno', kind: 'person', role: 'Consulta notas e atividades' },
+  { name: 'Cliente', kind: 'person', role: 'Solicita serviços ou realiza pedidos' },
+  { name: 'Administrador', kind: 'person', role: 'Gerencia usuários e configurações' },
+  { name: 'Serviço de Pagamento', kind: 'external_system', role: 'Processa pagamentos externos' },
+];
 
 export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   projectName,
@@ -33,6 +41,9 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   onNext,
 }) => {
   const [actorName, setActorName] = useState('');
+  const [actorKind, setActorKind] = useState<ActorKind>('person');
+  const [actorRole, setActorRole] = useState('');
+
   const [ucName, setUcName] = useState('');
   const [selectedActors, setSelectedActors] = useState<string[]>([]);
   const [selectedReqId, setSelectedReqId] = useState('');
@@ -41,39 +52,59 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   const [relType, setRelType] = useState<UseCaseRelationType>('include');
   const [relSourceId, setRelSourceId] = useState('');
   const [relTargetId, setRelTargetId] = useState('');
+  const [relCondition, setRelCondition] = useState('');
 
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadExample = () => {
     const a1 = createId('act');
     const a2 = createId('act');
+    const a3 = createId('act');
     const u1 = createId('uc');
     const u2 = createId('uc');
     const u3 = createId('uc');
     onChange({
       actors: [
-        { id: a1, name: 'Professor' },
-        { id: a2, name: 'Administrador' },
+        { id: a1, name: 'Usuário', actorKind: 'person', roleDescription: 'Perfil base autenticado' },
+        { id: a2, name: 'Professor', actorKind: 'person', roleDescription: 'Gerencia turma e notas' },
+        { id: a3, name: 'Administrador', actorKind: 'person', roleDescription: 'Gerencia cadastros' },
       ],
       useCases: [
-        { id: u1, name: 'Registrar frequência', actorIds: [a1] },
-        { id: u2, name: 'Lançar notas', actorIds: [a1] },
-        { id: u3, name: 'Gerenciar usuários', actorIds: [a2] },
+        { id: u1, name: 'Registrar frequência', actorIds: [a2] },
+        { id: u2, name: 'Validar matrícula', actorIds: [a2] },
+        { id: u3, name: 'Gerenciar usuários', actorIds: [a3] },
       ],
-      relationships: [],
+      relationships: [
+        { id: createId('r'), type: 'include', sourceId: u1, targetId: u2 },
+        { id: createId('r'), type: 'generalization', sourceId: a2, targetId: a1 },
+      ],
     });
-    setFeedback('Exemplo carregado! Você pode editar ou remover os itens para adaptar ao seu projeto.');
+    setShowRelations(true);
+    setFeedback('Exemplo carregado! Veja a fronteira do sistema, os atores, a generalização e o «include».');
   };
 
-  const addActor = (nameToUse?: string) => {
+  const addActor = (nameToUse?: string, kindToUse?: ActorKind, roleToUse?: string) => {
     const clean = (nameToUse ?? actorName).trim();
     if (!clean) return;
-    if (data.actors.some((a) => a.name.toLowerCase() === clean.toLowerCase())) return;
-    const newActor = { id: createId('act'), name: clean };
+    if (data.actors.some((a) => a.name.toLowerCase() === clean.toLowerCase())) {
+      setFeedback(`O ator "${clean}" já está cadastrado.`);
+      return;
+    }
+    const newActor = {
+      id: createId('act'),
+      name: clean,
+      actorKind: kindToUse ?? actorKind,
+      roleDescription: (roleToUse ?? actorRole).trim() || undefined,
+    };
     onChange({ ...data, actors: [...data.actors, newActor] });
-    if (!nameToUse) setActorName('');
+    if (!nameToUse) {
+      setActorName('');
+      setActorRole('');
+    }
     setSelectedActors((prev) => [...prev, newActor.id]);
-    setFeedback(`Ator "${clean}": pessoa ou sistema externo que interage com o seu software.`);
+    setFeedback(
+      `Ator "${clean}": fica fora da fronteira do sistema e representa quem interage com o software.`,
+    );
   };
 
   const removeActor = (id: string) => {
@@ -96,6 +127,12 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   const addUseCase = () => {
     const clean = ucName.trim();
     if (!clean) return;
+    if (data.useCases.some((u) => u.name.toLowerCase() === clean.toLowerCase())) {
+      setFeedback(
+        `A funcionalidade "${clean}" já existe. Não duplique casos de uso — associe diferentes atores ao mesmo caso.`,
+      );
+      return;
+    }
     const actorsToLink =
       selectedActors.length > 0 ? selectedActors : data.actors.slice(0, 1).map((a) => a.id);
     onChange({
@@ -112,7 +149,9 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
     });
     setUcName('');
     setSelectedReqId('');
-    setFeedback(`Caso de uso "${clean}": funcionalidade do sistema ligada aos atores selecionados.`);
+    setFeedback(
+      `Caso de uso "${clean}": conectado por linha contínua (associação) aos atores escolhidos.`,
+    );
   };
 
   const addRelationship = () => {
@@ -121,23 +160,30 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
       ...data,
       relationships: [
         ...data.relationships,
-        { id: createId('ucrel'), type: relType, sourceId: relSourceId, targetId: relTargetId },
+        {
+          id: createId('ucrel'),
+          type: relType,
+          sourceId: relSourceId,
+          targetId: relTargetId,
+          condition: relType === 'extend' ? relCondition.trim() || undefined : undefined,
+        },
       ],
     });
     setRelSourceId('');
     setRelTargetId('');
+    setRelCondition('');
     setFeedback(
       relType === 'include'
-        ? '«include»: a funcionalidade de origem sempre executa a de destino obrigatoriamente.'
+        ? '«include»: o caso principal sempre executa o caso incluído (seta aponta para o caso incluído).'
         : relType === 'extend'
-        ? '«extend»: a funcionalidade de origem é um complemento opcional da de destino.'
-        : 'Generalização: o ator de origem herda as ações do ator de destino.',
+        ? '«extend»: comportamento opcional sob condição (seta aponta do caso de extensão para o caso base).'
+        : 'Generalização: o ator especializado herda as interações do ator genérico (triângulo vazio).',
     );
   };
 
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
-      {/* LADO ESQUERDO — PERGUNTAS SIMPLES */}
+      {/* LADO ESQUERDO */}
       <div className="lg:col-span-5 space-y-3.5">
         <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -154,9 +200,9 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
           </div>
 
           <PedagogicalBox
-            title="O que é este diagrama?"
-            explanation="Mostra quem usa o sistema (atores) e o que cada pessoa pode fazer nele (funcionalidades dentro da caixa do sistema)."
-            example="Professor → Registrar frequência e Lançar notas; Administrador → Gerenciar usuários."
+            title="Quem pode fazer o quê? (Conceitos UML)"
+            explanation="Atores ficam fora da caixa do sistema; funcionalidades (casos de uso com verbos no infinitivo) ficam dentro."
+            concepts={USE_CASE_CONCEPTS}
           />
 
           <FeedbackBanner message={feedback} />
@@ -164,27 +210,46 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
           {/* PASSO 1: ATORES */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-[#0F172A]">
-              Quem vai usar o sistema?
+              1. Quem irá interagir com seu sistema?
             </label>
             <div className="flex flex-wrap gap-1">
               {ACTOR_SUGGESTIONS.map((sug) => (
                 <button
-                  key={sug}
+                  key={sug.name}
                   type="button"
-                  onClick={() => addActor(sug)}
+                  onClick={() => addActor(sug.name, sug.kind, sug.role)}
                   className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#334155] hover:border-[#9E1B22] hover:text-[#9E1B22]"
                 >
-                  + {sug}
+                  + {sug.name}
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
+
+            <div className="grid grid-cols-3 gap-2">
               <input
                 type="text"
                 value={actorName}
                 onChange={(e) => setActorName(e.target.value)}
+                placeholder="Nome do ator"
+                className="col-span-2 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+              />
+              <select
+                value={actorKind}
+                onChange={(e) => setActorKind(e.target.value as ActorKind)}
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+              >
+                <option value="person">Pessoa</option>
+                <option value="organization">Organização</option>
+                <option value="external_system">Sistema externo</option>
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={actorRole}
+                onChange={(e) => setActorRole(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addActor())}
-                placeholder="Digite outro usuário (ex.: Empresa)"
+                placeholder="Responsabilidade desse ator (ex.: Cadastra vagas)"
                 className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
               />
               <button
@@ -192,36 +257,42 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                 onClick={() => addActor()}
                 className="inline-flex items-center gap-1 rounded bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
               >
-                <Plus className="h-3.5 w-3.5" /> Adicionar
+                <Plus className="h-3.5 w-3.5" /> Ator
               </button>
             </div>
 
             {data.actors.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <ul className="space-y-1 pt-1">
                 {data.actors.map((actor) => (
-                  <span
+                  <li
                     key={actor.id}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs font-semibold text-[#0F172A]"
+                    className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs"
                   >
-                    {actor.name}
+                    <div className="min-w-0 truncate">
+                      <span className="font-semibold text-[#0F172A]">{actor.name}</span>
+                      {actor.roleDescription && (
+                        <span className="ml-1.5 text-[11px] text-[#64748B]">
+                          — {actor.roleDescription}
+                        </span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={() => removeActor(actor.id)}
-                      className="text-slate-400 hover:text-red-600"
-                      aria-label={`Remover ${actor.name}`}
+                      className="text-slate-400 hover:text-red-600 p-0.5 shrink-0"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                  </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
 
-          {/* PASSO 2: FUNCIONALIDADES */}
+          {/* PASSO 2: CASOS DE USO */}
           <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2">
             <label className="block text-xs font-bold text-[#0F172A]">
-              O que cada usuário poderá fazer?
+              2. O que esse ator poderá fazer? (Use verbos: Cadastrar, Consultar...)
             </label>
 
             {data.actors.length > 0 && (
@@ -253,7 +324,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                 value={ucName}
                 onChange={(e) => setUcName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUseCase())}
-                placeholder="Ex.: Cadastrar vaga, Consultar alunos..."
+                placeholder="Ex.: Cadastrar aluno, Consultar frequência"
                 className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
               />
               <button
@@ -271,7 +342,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                 onChange={(e) => setSelectedReqId(e.target.value)}
                 className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px]"
               >
-                <option value="">Vincular a requisito (opcional)</option>
+                <option value="">Vincular a requisito funcional (opcional)</option>
                 {requirements.map((r) => (
                   <option key={r.id} value={r.id}>
                     [{r.code}] {r.title}
@@ -281,13 +352,13 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
             )}
 
             {data.useCases.length > 0 && (
-              <ul className="space-y-1 max-h-44 overflow-y-auto pt-1">
+              <ul className="space-y-1 max-h-40 overflow-y-auto pt-1">
                 {data.useCases.map((uc) => (
                   <li
                     key={uc.id}
                     className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 truncate">
                       <span className="font-semibold text-[#0F172A]">{uc.name}</span>
                       <span className="ml-2 text-[11px] text-[#64748B]">
                         (
@@ -319,19 +390,15 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
             )}
           </div>
 
-          {/* RELACIONAMENTOS OPCIONAIS (RECOLHÍVEL) */}
+          {/* PASSO 3: INCLUDE / EXTEND / GENERALIZAÇÃO (OPCIONAL) */}
           <div className="border-t border-[#E2E8F0] pt-3">
             <button
               type="button"
               onClick={() => setShowRelations((v) => !v)}
               className="flex w-full items-center justify-between text-xs font-semibold text-[#334155] hover:text-[#0F172A]"
             >
-              <span>Relacionamentos entre casos de uso (opcional)</span>
-              {showRelations ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronRight className="h-4 w-4" />
-              )}
+              <span>3. Include, Extend e Generalização (opcional)</span>
+              {showRelations ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
 
             {showRelations && (
@@ -348,11 +415,17 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                       setRelTargetId('');
                     }
                   }}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs font-semibold"
                 >
-                  <option value="include">Include — sempre executa outra funcionalidade</option>
-                  <option value="extend">Extend — comportamento extra opcional sob condição</option>
-                  <option value="generalization">Generalização — ator herda ações de outro</option>
+                  <option value="include">
+                    Include — sempre executa outra funcionalidade (ex.: Realizar pedido → Calcular total)
+                  </option>
+                  <option value="extend">
+                    Extend — opcional sob condição (ex.: Aplicar cupom → Finalizar compra)
+                  </option>
+                  <option value="generalization">
+                    Generalização — ator especializado herda ações de ator genérico
+                  </option>
                 </select>
 
                 {(relType === 'generalization' ? data.actors.length < 2 : data.useCases.length < 2) ? (
@@ -369,7 +442,13 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                         onChange={(e) => setRelSourceId(e.target.value)}
                         className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                       >
-                        <option value="">Origem...</option>
+                        <option value="">
+                          {relType === 'include'
+                            ? 'Caso principal...'
+                            : relType === 'extend'
+                            ? 'Caso de extensão...'
+                            : 'Ator especializado...'}
+                        </option>
                         {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
                           <option key={item.id} value={item.id}>
                             {item.name}
@@ -381,7 +460,13 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                         onChange={(e) => setRelTargetId(e.target.value)}
                         className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                       >
-                        <option value="">Destino...</option>
+                        <option value="">
+                          {relType === 'include'
+                            ? 'Caso incluído...'
+                            : relType === 'extend'
+                            ? 'Caso base...'
+                            : 'Ator genérico...'}
+                        </option>
                         {(relType === 'generalization' ? data.actors : data.useCases)
                           .filter((item) => item.id !== relSourceId)
                           .map((item) => (
@@ -391,6 +476,16 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                           ))}
                       </select>
                     </div>
+
+                    {relType === 'extend' && (
+                      <input
+                        type="text"
+                        value={relCondition}
+                        onChange={(e) => setRelCondition(e.target.value)}
+                        placeholder="Condição para ocorrer (ex.: se informar cupom)"
+                        className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
+                      />
+                    )}
 
                     <button
                       type="button"
@@ -416,8 +511,10 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                         >
                           <span className="truncate">
                             <strong>{src}</strong> →{' '}
-                            <span className="font-mono text-[#9E1B22]">«{rel.type}»</span> →{' '}
-                            <strong>{tgt}</strong>
+                            <span className="font-mono text-[#9E1B22]">
+                              «{rel.type}»{rel.condition ? ` [${rel.condition}]` : ''}
+                            </span>{' '}
+                            → <strong>{tgt}</strong>
                           </span>
                           <button
                             type="button"
@@ -447,7 +544,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
             onClick={onPrev}
             className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Identificação
+            <ArrowLeft className="h-3.5 w-3.5" /> Contexto
           </button>
           <button
             type="button"
@@ -459,7 +556,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
         </div>
       </div>
 
-      {/* LADO DIREITO — DIAGRAMA EM DESTAQUE */}
+      {/* LADO DIREITO */}
       <div className="lg:col-span-7">
         <DiagramViewport
           title="Diagrama de Casos de Uso"

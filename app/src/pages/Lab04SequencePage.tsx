@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { FeedbackBanner, PedagogicalBox } from '../components/PedagogicalBox';
+import { SEQUENCE_CONCEPTS } from '../config/umlConcepts';
 import { SequenceSvg } from '../diagrams/SequenceSvg';
 import { createId } from '../storage/labStorage';
 import type {
+  SequenceFragmentKind,
   SequenceLabData,
   SequenceMessageType,
   SequenceParticipantKind,
@@ -41,6 +43,9 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   const [toId, setToId] = useState('');
   const [msgLabel, setMsgLabel] = useState('');
   const [msgType, setMsgType] = useState<SequenceMessageType>('sync');
+  const [fragmentKind, setFragmentKind] = useState<SequenceFragmentKind>('none');
+  const [msgCondition, setMsgCondition] = useState('');
+  const [elseLabel, setElseLabel] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const featureName = data.featureName || defaultFeatureName;
@@ -58,20 +63,20 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
       featureName: actionLabel,
       participants: [
         { id: p1, name: actorName, kind: 'actor' },
-        { id: p2, name: 'Interface Web', kind: 'boundary' },
-        { id: p3, name: 'API / Controlador', kind: 'control' },
+        { id: p2, name: 'Interface', kind: 'boundary' },
+        { id: p3, name: 'API', kind: 'control' },
         { id: p4, name: 'Banco de Dados', kind: 'database' },
       ],
       messages: [
         { id: createId('m'), fromId: p1, toId: p2, label: actionLabel, type: 'sync' },
         { id: createId('m'), fromId: p2, toId: p3, label: 'enviarDados()', type: 'sync' },
-        { id: createId('m'), fromId: p3, toId: p4, label: 'salvarRegistro()', type: 'sync' },
-        { id: createId('m'), fromId: p4, toId: p3, label: 'confirmarSalvamento', type: 'return' },
-        { id: createId('m'), fromId: p3, toId: p2, label: 'retornarResultado()', type: 'return' },
-        { id: createId('m'), fromId: p2, toId: p1, label: 'exibirConfirmacao', type: 'return' },
+        { id: createId('m'), fromId: p3, toId: p4, label: 'salvar()', type: 'sync' },
+        { id: createId('m'), fromId: p4, toId: p3, label: 'confirmação', type: 'return' },
+        { id: createId('m'), fromId: p3, toId: p2, label: 'resultado', type: 'return' },
+        { id: createId('m'), fromId: p2, toId: p1, label: 'exibir sucesso', type: 'return' },
       ],
     });
-    setFeedback('Fluxo base gerado! Adapte os participantes e mensagens conforme o C4 Model da sua equipe.');
+    setFeedback('Fluxo base gerado! Adapte conforme os contêineres do C4 Model da sua equipe.');
   };
 
   const addParticipant = (nameOverride?: string, kindOverride?: SequenceParticipantKind) => {
@@ -84,6 +89,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
       participants: [...data.participants, { id: createId('seqp'), name: clean, kind: kindOverride ?? pKind }],
     });
     if (!nameOverride) setPName('');
+    setFeedback(`Participante "${clean}" adicionado com sua linha de vida tracejada.`);
   };
 
   const addMessage = () => {
@@ -93,10 +99,30 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
       featureName,
       messages: [
         ...data.messages,
-        { id: createId('seqm'), fromId, toId, label: msgLabel.trim(), type: msgType },
+        {
+          id: createId('seqm'),
+          fromId,
+          toId,
+          label: msgLabel.trim(),
+          type: msgType,
+          fragmentKind,
+          condition: fragmentKind !== 'none' ? msgCondition.trim() || undefined : undefined,
+          elseLabel: fragmentKind === 'alt' ? elseLabel.trim() || undefined : undefined,
+        },
       ],
     });
     setMsgLabel('');
+    setMsgCondition('');
+    setElseLabel('');
+    setFeedback(
+      fromId === toId
+        ? 'Automensagem: representa uma operação interna executada pelo próprio participante.'
+        : msgType === 'sync'
+        ? 'Mensagem síncrona (seta cheia): o remetente aguarda a conclusão da chamada.'
+        : msgType === 'async'
+        ? 'Mensagem assíncrona (seta aberta): o remetente continua sem aguardar resposta.'
+        : 'Mensagem de retorno (seta tracejada): devolve o resultado da operação.',
+    );
   };
 
   const moveMessage = (index: number, dir: -1 | 1) => {
@@ -127,26 +153,35 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
           </div>
 
           <PedagogicalBox
-            title="O que é este diagrama?"
-            explanation="Mostra em ordem de cima para baixo quem envia mensagens para quem durante uma funcionalidade (ex.: Usuário → Tela → API → Banco de Dados), respeitando o C4 Model da equipe."
-            example="Professor → Interface: registrar frequência → API → Banco → retorno até o Professor."
+            title="Quem se comunica com quem e em qual ordem? (Conceitos UML)"
+            explanation="Consulte o C4 Model da equipe para definir os participantes e represente as chamadas em ordem temporal de cima para baixo."
+            concepts={SEQUENCE_CONCEPTS}
           />
 
           <FeedbackBanner message={feedback} />
 
-          {/* Funcionalidade */}
-          <input
-            type="text"
-            value={featureName}
-            onChange={(e) => onChange({ ...data, featureName: e.target.value })}
-            placeholder="Funcionalidade (reaproveitada do LAB 02)"
-            className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-semibold"
-          />
+          {/* Funcionalidade e nota C4 */}
+          <div className="space-y-1.5">
+            <input
+              type="text"
+              value={featureName}
+              onChange={(e) => onChange({ ...data, featureName: e.target.value })}
+              placeholder="Funcionalidade (reaproveitada do LAB 02)"
+              className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-semibold"
+            />
+            <input
+              type="text"
+              value={data.c4ReferenceNote}
+              onChange={(e) => onChange({ ...data, c4ReferenceNote: e.target.value })}
+              placeholder="Referência do C4 Model (opcional)"
+              className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
+            />
+          </div>
 
           {/* 1. Participantes */}
           <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
             <label className="block text-xs font-bold text-[#0F172A]">
-              1. Quem participa da comunicação?
+              1. Participantes (quem inicia, recebe, processa e armazena):
             </label>
             <div className="flex flex-wrap gap-1">
               {actors.slice(0, 2).map((a) => (
@@ -159,23 +194,19 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                   + {a.name}
                 </button>
               ))}
-              {['Interface Web', 'API / Controlador', 'Banco de Dados'].map((name) => (
+              {[
+                { name: 'Interface', kind: 'boundary' as const },
+                { name: 'API', kind: 'control' as const },
+                { name: 'Banco de Dados', kind: 'database' as const },
+                { name: 'Serviço Externo', kind: 'external' as const },
+              ].map((item) => (
                 <button
-                  key={name}
+                  key={item.name}
                   type="button"
-                  onClick={() =>
-                    addParticipant(
-                      name,
-                      name.includes('Interface')
-                        ? 'boundary'
-                        : name.includes('Banco')
-                        ? 'database'
-                        : 'control',
-                    )
-                  }
+                  onClick={() => addParticipant(item.name, item.kind)}
                   className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium hover:border-[#9E1B22]"
                 >
-                  + {name}
+                  + {item.name}
                 </button>
               ))}
               {classes.slice(0, 2).map((c) => (
@@ -205,9 +236,10 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
               >
                 <option value="actor">Ator</option>
                 <option value="boundary">Interface</option>
-                <option value="control">API</option>
+                <option value="control">Aplicação / API</option>
                 <option value="entity">Classe</option>
-                <option value="database">Banco</option>
+                <option value="database">Banco de Dados</option>
+                <option value="external">Serviço Externo</option>
               </select>
               <button
                 type="button"
@@ -251,7 +283,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
           {data.participants.length >= 2 && (
             <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
               <label className="block text-xs font-bold text-[#0F172A]">
-                2. Mensagens na ordem em que acontecem:
+                2. Mensagens em ordem temporal (para automensagem, escolha o mesmo remetente e destinatário):
               </label>
 
               <div className="grid grid-cols-2 gap-2">
@@ -287,7 +319,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                   value={msgLabel}
                   onChange={(e) => setMsgLabel(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addMessage())}
-                  placeholder="O que é enviado? (Ex.: enviarDados)"
+                  placeholder="Operação ou retorno (Ex.: enviarDados)"
                   className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
                 />
                 <select
@@ -295,21 +327,55 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                   onChange={(e) => setMsgType(e.target.value as SequenceMessageType)}
                   className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                 >
-                  <option value="sync">Chamada</option>
-                  <option value="return">Retorno</option>
+                  <option value="sync">Síncrona (seta cheia)</option>
+                  <option value="async">Assíncrona (seta aberta)</option>
+                  <option value="return">Retorno (tracejada)</option>
                 </select>
-                <button
-                  type="button"
-                  onClick={addMessage}
-                  disabled={!fromId || !toId || !msgLabel.trim()}
-                  className="rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
               </div>
 
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={fragmentKind}
+                  onChange={(e) => setFragmentKind(e.target.value as SequenceFragmentKind)}
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                >
+                  <option value="none">Sem fragmento (opcional)</option>
+                  <option value="alt">alt — alternativa (Se / Senão)</option>
+                  <option value="opt">opt — execução opcional</option>
+                  <option value="loop">loop — repetição</option>
+                </select>
+                {fragmentKind !== 'none' && (
+                  <input
+                    type="text"
+                    value={msgCondition}
+                    onChange={(e) => setMsgCondition(e.target.value)}
+                    placeholder="Condição (ex.: Dados válidos)"
+                    className="rounded border border-[#CBD5E1] px-2 py-1 text-xs"
+                  />
+                )}
+              </div>
+
+              {fragmentKind === 'alt' && (
+                <input
+                  type="text"
+                  value={elseLabel}
+                  onChange={(e) => setElseLabel(e.target.value)}
+                  placeholder="Caminho [senão] (ex.: Retornar erro)"
+                  className="w-full rounded border border-[#CBD5E1] px-2.5 py-1 text-xs"
+                />
+              )}
+
+              <button
+                type="button"
+                onClick={addMessage}
+                disabled={!fromId || !toId || !msgLabel.trim()}
+                className="w-full rounded bg-[#9E1B22] py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218] disabled:opacity-50"
+              >
+                + Adicionar Mensagem
+              </button>
+
               {data.messages.length > 0 && (
-                <ul className="space-y-1 max-h-44 overflow-y-auto">
+                <ul className="space-y-1 max-h-40 overflow-y-auto">
                   {data.messages.map((m, idx) => {
                     const fromName = data.participants.find((p) => p.id === m.fromId)?.name ?? '?';
                     const toName = data.participants.find((p) => p.id === m.toId)?.name ?? '?';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Maximize2,
   Minimize2,
@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Move,
 } from 'lucide-react';
 import type { ValidationIssue } from '../types/uml';
 
@@ -26,12 +27,40 @@ export const DiagramViewport: React.FC<DiagramViewportProps> = ({
   children,
 }) => {
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [showIssues, setShowIssues] = useState(issues.length > 0);
 
   const zoomIn = () => setZoom((z) => Math.min(Number((z + 0.15).toFixed(2)), 2));
-  const zoomOut = () => setZoom((z) => Math.max(Number((z - 0.15).toFixed(2)), 0.5));
-  const resetZoom = () => setZoom(1);
+  const zoomOut = () => setZoom((z) => Math.max(Number((z - 0.15).toFixed(2)), 0.45));
+  const fitToView = () => {
+    setZoom(0.85);
+    setPan({ x: 0, y: 0 });
+  };
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    setDragging(true);
+    dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!dragging || !dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    setPan({ x: dragStartRef.current.panX + dx, y: dragStartRef.current.panY + dy });
+  };
+
+  const handleMouseUp = () => {
+    setDragging(false);
+    dragStartRef.current = null;
+  };
 
   const errorCount = issues.filter((i) => i.severity === 'error').length;
 
@@ -50,6 +79,12 @@ export const DiagramViewport: React.FC<DiagramViewportProps> = ({
           </div>
 
           <div className="flex items-center gap-1">
+            <span
+              className="hidden md:inline-flex items-center gap-1 text-[10.5px] text-[#64748B] mr-1.5"
+              title="Arraste o diagrama para mover"
+            >
+              <Move className="h-3 w-3" /> Arrastar
+            </span>
             <button
               type="button"
               onClick={zoomOut}
@@ -73,10 +108,18 @@ export const DiagramViewport: React.FC<DiagramViewportProps> = ({
             </button>
             <button
               type="button"
-              onClick={resetZoom}
+              onClick={fitToView}
+              className="inline-flex items-center justify-center rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[10.5px] font-semibold text-[#334155] hover:bg-slate-100"
+              title="Ajustar à área de visualização"
+            >
+              Ajustar
+            </button>
+            <button
+              type="button"
+              onClick={resetView}
               className="inline-flex items-center justify-center rounded border border-[#CBD5E1] bg-white p-1 text-[#334155] hover:bg-slate-100"
-              title="Redefinir zoom"
-              aria-label="Redefinir zoom"
+              title="Organizar / Redefinir posição"
+              aria-label="Redefinir posição"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -92,11 +135,19 @@ export const DiagramViewport: React.FC<DiagramViewportProps> = ({
           </div>
         </div>
 
-        {/* Área do Diagrama */}
-        <div className="overflow-auto bg-white p-3 flex items-start justify-center min-h-[460px] max-h-[68vh]">
+        {/* Área do Diagrama com pan manual */}
+        <div
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          className={`overflow-auto bg-white p-3 flex items-start justify-center min-h-[460px] max-h-[68vh] ${
+            dragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
           <div
-            className="origin-top-left transition-transform duration-150"
-            style={{ transform: `scale(${zoom})` }}
+            className="origin-top-left transition-transform duration-75"
+            style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
           >
             {children}
           </div>
@@ -113,7 +164,7 @@ export const DiagramViewport: React.FC<DiagramViewportProps> = ({
               {issues.length === 0 ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-                  <span className="text-emerald-800">Estrutura consistente</span>
+                  <span className="text-emerald-800">Estrutura consistente (avaliação conceitual pela professora)</span>
                 </>
               ) : (
                 <>

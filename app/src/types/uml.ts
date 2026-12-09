@@ -22,13 +22,16 @@ export interface ProjectRequirement {
   id: string;
   code: string;
   title: string;
-  kind: 'RF' | 'HU'; // Requisito Funcional ou História de Usuário
+  kind: 'RF' | 'HU';
 }
 
 // ---------------- LAB 01: CASOS DE USO ----------------
+export type ActorKind = 'person' | 'organization' | 'external_system';
+
 export interface UseCaseActor {
   id: string;
   name: string;
+  actorKind?: ActorKind;
   roleDescription?: string;
 }
 
@@ -44,8 +47,8 @@ export type UseCaseRelationType = 'include' | 'extend' | 'generalization';
 export interface UseCaseRelationship {
   id: string;
   type: UseCaseRelationType;
-  sourceId: string; // include/extend: UseCase id; generalization: child Actor id
-  targetId: string; // include/extend: UseCase id; generalization: parent Actor id
+  sourceId: string;
+  targetId: string;
   condition?: string;
 }
 
@@ -56,17 +59,21 @@ export interface UseCaseLabData {
 }
 
 // ---------------- LAB 02: ATIVIDADES ----------------
-export type ActivityNodeKind = 'action' | 'decision';
+export type ActivityNodeKind = 'action' | 'decision' | 'merge' | 'fork';
+export type DecisionFalseOutcomeMode = 'continue' | 'return_previous' | 'end_activity';
 
 export interface ActivityStepNode {
   id: string;
   kind: ActivityNodeKind;
-  label: string; // For action: action name; For decision: condition question
-  trueBranchLabel?: string; // e.g., "Dados válidos"
-  trueAction?: string; // e.g., "Salvar registro no sistema"
-  falseBranchLabel?: string; // e.g., "Dados inválidos"
-  falseAction?: string; // e.g., "Exibir erro e solicitar correção"
+  label: string;
+  swimlane?: string;
+  trueBranchLabel?: string;
+  trueAction?: string;
+  falseBranchLabel?: string;
+  falseAction?: string;
+  falseOutcomeMode?: DecisionFalseOutcomeMode;
   falseReturnsToPrevious?: boolean;
+  parallelActions?: string[];
 }
 
 export interface ActivityLabData {
@@ -74,6 +81,7 @@ export interface ActivityLabData {
   featureName: string;
   requirementId?: string;
   startTrigger: string;
+  useSwimlanes?: boolean;
   steps: ActivityStepNode[];
   endOutcome: string;
 }
@@ -82,23 +90,27 @@ export interface ActivityLabData {
 export type SimpleAttributeType =
   | 'String'
   | 'int'
+  | 'float'
   | 'double'
   | 'boolean'
   | 'Date'
-  | 'List';
+  | 'List'
+  | string;
 
-export type Visibility = '-' | '+';
+export type Visibility = '-' | '+' | '#' | '~';
 
 export interface ClassAttribute {
   id: string;
   name: string;
   type: SimpleAttributeType;
   visibility: Visibility;
+  defaultValue?: string;
 }
 
 export interface ClassMethod {
   id: string;
   name: string;
+  parameters?: string;
   returnType: string;
   visibility: Visibility;
 }
@@ -106,6 +118,7 @@ export interface ClassMethod {
 export interface UmlClassItem {
   id: string;
   name: string;
+  responsibility?: string;
   attributes: ClassAttribute[];
   methods: ClassMethod[];
 }
@@ -135,7 +148,13 @@ export interface ClassLabData {
 }
 
 // ---------------- LAB 04: SEQUÊNCIA ----------------
-export type SequenceParticipantKind = 'actor' | 'boundary' | 'control' | 'entity' | 'database';
+export type SequenceParticipantKind =
+  | 'actor'
+  | 'boundary'
+  | 'control'
+  | 'entity'
+  | 'database'
+  | 'external';
 
 export interface SequenceParticipant {
   id: string;
@@ -144,6 +163,7 @@ export interface SequenceParticipant {
 }
 
 export type SequenceMessageType = 'sync' | 'return' | 'async';
+export type SequenceFragmentKind = 'none' | 'alt' | 'opt' | 'loop';
 
 export interface SequenceMessage {
   id: string;
@@ -152,6 +172,8 @@ export interface SequenceMessage {
   label: string;
   type: SequenceMessageType;
   condition?: string;
+  fragmentKind?: SequenceFragmentKind;
+  elseLabel?: string;
 }
 
 export interface SequenceLabData {

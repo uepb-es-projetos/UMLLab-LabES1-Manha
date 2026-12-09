@@ -28,19 +28,18 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
 
   const actorCount = Math.max(actors.length, 1);
   const ucCount = Math.max(useCases.length, 1);
-  const actorSpacing = 115;
-  const ucSpacing = 82;
+  const actorSpacing = 120;
+  const ucSpacing = 84;
 
-  const contentHeight = Math.max(actorCount * actorSpacing + 80, ucCount * ucSpacing + 120, 380);
-  const width = 820;
+  const contentHeight = Math.max(actorCount * actorSpacing + 80, ucCount * ucSpacing + 120, 400);
+  const width = 840;
   const height = contentHeight;
 
-  const sysX = 210;
-  const sysW = 400;
+  const sysX = 215;
+  const sysW = 410;
   const sysY = 36;
   const sysH = height - 72;
 
-  // Split actors left/right if many, or keep on left & right neatly
   const leftActors = actors.filter((_, i) => i % 2 === 0 || actors.length <= 3);
   const rightActors = actors.length <= 3 ? [] : actors.filter((_, i) => i % 2 === 1);
 
@@ -51,7 +50,7 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
   });
   rightActors.forEach((actor, idx) => {
     const step = sysH / (rightActors.length + 1);
-    actorPositions.set(actor.id, { x: 725, y: sysY + step * (idx + 1), side: 'right' });
+    actorPositions.set(actor.id, { x: 745, y: sysY + step * (idx + 1), side: 'right' });
   });
 
   const ucPositions = new Map<string, { x: number; y: number }>();
@@ -119,14 +118,17 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
       </text>
       <line x1={sysX} y1={sysY + 34} x2={sysX + sysW} y2={sysY + 34} stroke="#CBD5E1" strokeWidth={1} />
 
-      {/* Associações Ator -> Caso de Uso */}
+      {/* Associações Ator -> Caso de Uso (linha contínua sem seta) */}
       {useCases.map((uc) => {
         const ucPos = ucPositions.get(uc.id);
         if (!ucPos) return null;
         return uc.actorIds.map((actorId) => {
           const aPos = actorPositions.get(actorId);
           if (!aPos) return null;
-          const startX = aPos.side === 'left' ? aPos.x + 22 : aPos.x - 22;
+          const actor = actors.find((a) => a.id === actorId);
+          const isBoxActor = actor?.actorKind === 'organization' || actor?.actorKind === 'external_system';
+          const offset = isBoxActor ? 58 : 22;
+          const startX = aPos.side === 'left' ? aPos.x + offset : aPos.x - offset;
           const endX = aPos.side === 'left' ? ucPos.x - 102 : ucPos.x + 102;
           return (
             <line
@@ -148,15 +150,16 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
           const child = actorPositions.get(rel.sourceId);
           const parent = actorPositions.get(rel.targetId);
           if (!child || !parent) return null;
+          const goingUp = parent.y < child.y;
           return (
             <line
               key={rel.id}
               x1={child.x}
-              y1={child.y - 32}
+              y1={goingUp ? child.y - 30 : child.y + 44}
               x2={parent.x}
-              y2={parent.y + 44}
+              y2={goingUp ? parent.y + 44 : parent.y - 30}
               stroke="#0F172A"
-              strokeWidth={1.5}
+              strokeWidth={1.6}
               markerEnd="url(#uc-triangle-arrow)"
             />
           );
@@ -169,9 +172,14 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
         const side = idx % 2 === 0 ? 1 : -1;
         const startX = side > 0 ? src.x + 102 : src.x - 102;
         const endX = side > 0 ? tgt.x + 104 : tgt.x - 104;
-        const ctrlX = src.x + side * 175;
+        const ctrlX = src.x + side * 185;
         const midY = (src.y + tgt.y) / 2;
         const labelX = 0.25 * startX + 0.5 * ctrlX + 0.25 * endX;
+        const labelText =
+          rel.type === 'extend' && rel.condition?.trim()
+            ? `«extend» [${rel.condition.trim().slice(0, 14)}]`
+            : `«${rel.type}»`;
+        const boxW = Math.max(74, labelText.length * 5.8 + 12);
 
         return (
           <g key={rel.id}>
@@ -184,9 +192,9 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
               markerEnd="url(#uc-open-arrow)"
             />
             <rect
-              x={labelX - 36}
+              x={labelX - boxW / 2}
               y={midY - 10}
-              width={72}
+              width={boxW}
               height={18}
               rx={3}
               fill="#FEF2F2"
@@ -197,11 +205,11 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
               x={labelX}
               y={midY + 3}
               textAnchor="middle"
-              fontSize={10.5}
+              fontSize={10}
               fontWeight={700}
               fill="#9E1B22"
             >
-              {`«${rel.type}»`}
+              {labelText}
             </text>
           </g>
         );
@@ -240,22 +248,43 @@ export const UseCaseSvg: React.FC<UseCaseSvgProps> = ({ projectName, data, svgRe
         );
       })}
 
-      {/* Atores (Stick Figures) */}
+      {/* Atores */}
       {actors.map((actor) => {
         const pos = actorPositions.get(actor.id);
         if (!pos) return null;
+
+        if (actor.actorKind === 'organization' || actor.actorKind === 'external_system') {
+          const stereo =
+            actor.actorKind === 'external_system' ? '«sistema externo»' : '«organização»';
+          return (
+            <g key={actor.id}>
+              <rect
+                x={pos.x - 56}
+                y={pos.y - 22}
+                width={112}
+                height={44}
+                rx={4}
+                fill="#F8FAFC"
+                stroke="#0F172A"
+                strokeWidth={1.6}
+              />
+              <text x={pos.x} y={pos.y - 5} textAnchor="middle" fontSize={9.5} fill="#64748B">
+                {stereo}
+              </text>
+              <text x={pos.x} y={pos.y + 12} textAnchor="middle" fontSize={11} fontWeight={700} fill="#0F172A">
+                {actor.name.slice(0, 16)}
+              </text>
+            </g>
+          );
+        }
+
         return (
           <g key={actor.id}>
-            {/* Cabeça */}
             <circle cx={pos.x} cy={pos.y - 20} r={9} fill="#FFFFFF" stroke="#0F172A" strokeWidth={1.7} />
-            {/* Tronco */}
             <line x1={pos.x} y1={pos.y - 11} x2={pos.x} y2={pos.y + 10} stroke="#0F172A" strokeWidth={1.7} />
-            {/* Braços */}
             <line x1={pos.x - 14} y1={pos.y - 3} x2={pos.x + 14} y2={pos.y - 3} stroke="#0F172A" strokeWidth={1.7} />
-            {/* Pernas */}
             <line x1={pos.x} y1={pos.y + 10} x2={pos.x - 11} y2={pos.y + 25} stroke="#0F172A" strokeWidth={1.7} />
             <line x1={pos.x} y1={pos.y + 10} x2={pos.x + 11} y2={pos.y + 25} stroke="#0F172A" strokeWidth={1.7} />
-            {/* Nome */}
             <text
               x={pos.x}
               y={pos.y + 41}

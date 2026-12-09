@@ -13,11 +13,13 @@ function getStereotype(kind: SequenceParticipantKind): string {
     case 'boundary':
       return '«interface»';
     case 'control':
-      return '«controlador»';
+      return '«aplicação / API»';
     case 'database':
       return '«banco de dados»';
+    case 'external':
+      return '«serviço externo»';
     default:
-      return '«entidade»';
+      return '«classe»';
   }
 }
 
@@ -26,12 +28,12 @@ export const SequenceSvg: React.FC<SequenceSvgProps> = ({ data, svgRef }) => {
 
   const colSpacing = 175;
   const marginX = 95;
-  const width = Math.max(marginX * 2 + Math.max(participants.length - 1, 1) * colSpacing, 760);
+  const width = Math.max(marginX * 2 + Math.max(participants.length - 1, 1) * colSpacing, 780);
 
   const headerY = 66;
   const lifelineStartY = headerY + 52;
-  const msgSpacing = 54;
-  const lifelineEndY = Math.max(lifelineStartY + messages.length * msgSpacing + 55, 320);
+  const msgSpacing = 62;
+  const lifelineEndY = Math.max(lifelineStartY + messages.length * msgSpacing + 55, 340);
   const height = lifelineEndY + 36;
 
   const participantX = new Map<string, number>();
@@ -54,8 +56,11 @@ export const SequenceSvg: React.FC<SequenceSvgProps> = ({ data, svgRef }) => {
         <marker id="seq-sync" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
           <polygon points="1,1 9,5 1,9" fill="#0F172A" />
         </marker>
-        <marker id="seq-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-          <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#334155" strokeWidth="1.5" />
+        <marker id="seq-async" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+          <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#0F172A" strokeWidth="1.6" />
+        </marker>
+        <marker id="seq-return" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+          <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#9E1B22" strokeWidth="1.5" />
         </marker>
       </defs>
 
@@ -73,7 +78,6 @@ export const SequenceSvg: React.FC<SequenceSvgProps> = ({ data, svgRef }) => {
 
         return (
           <g key={p.id}>
-            {/* Linha de vida */}
             <line
               x1={cx}
               y1={lifelineStartY}
@@ -98,9 +102,9 @@ export const SequenceSvg: React.FC<SequenceSvgProps> = ({ data, svgRef }) => {
             ) : (
               <g>
                 <rect
-                  x={cx - 66}
+                  x={cx - 68}
                   y={headerY}
-                  width={132}
+                  width={136}
                   height={44}
                   rx={4}
                   fill="#F8FAFC"
@@ -128,78 +132,133 @@ export const SequenceSvg: React.FC<SequenceSvgProps> = ({ data, svgRef }) => {
         );
       })}
 
-      {/* Mensagens */}
+      {/* Mensagens e Fragmentos (alt / opt / loop) */}
       {messages.map((msg, idx) => {
         const fromX = participantX.get(msg.fromId);
         const toX = participantX.get(msg.toId);
         if (fromX === undefined || toX === undefined) return null;
 
-        const y = lifelineStartY + 34 + idx * msgSpacing;
+        const y = lifelineStartY + 38 + idx * msgSpacing;
         const isSelf = msg.fromId === msg.toId;
         const isReturn = msg.type === 'return';
-        const marker = msg.type === 'sync' ? 'url(#seq-sync)' : 'url(#seq-open)';
-        const labelText = `${idx + 1}. ${msg.condition ? `[${msg.condition}] ` : ''}${msg.label}`;
-
-        if (isSelf) {
-          return (
-            <g key={msg.id}>
-              <path
-                d={`M ${fromX} ${y} L ${fromX + 42} ${y} L ${fromX + 42} ${y + 22} L ${fromX + 4} ${y + 22}`}
-                fill="none"
-                stroke="#0F172A"
-                strokeWidth={1.5}
-                markerEnd={marker}
-              />
-              <text x={fromX + 48} y={y + 14} fontSize={10.5} fontWeight={600} fill="#0F172A">
-                {labelText}
-              </text>
-            </g>
-          );
-        }
-
-        const dir = toX > fromX ? 1 : -1;
-        const midX = (fromX + toX) / 2;
+        const marker =
+          msg.type === 'sync'
+            ? 'url(#seq-sync)'
+            : msg.type === 'async'
+            ? 'url(#seq-async)'
+            : 'url(#seq-return)';
+        const labelText = `${idx + 1}. ${msg.label}`;
+        const frag = msg.fragmentKind && msg.fragmentKind !== 'none' ? msg.fragmentKind : null;
+        const fragMinX = Math.min(fromX, toX) - 36;
+        const fragMaxX = (isSelf ? fromX + 75 : Math.max(fromX, toX)) + 36;
 
         return (
           <g key={msg.id}>
-            {/* Barra de ativação discreta no destino */}
-            <rect
-              x={toX - 4}
-              y={y - 6}
-              width={8}
-              height={22}
-              fill="#E2E8F0"
-              stroke="#64748B"
-              strokeWidth={0.8}
-            />
-            <line
-              x1={fromX + dir * 4}
-              y1={y}
-              x2={toX - dir * 6}
-              y2={y}
-              stroke={isReturn ? '#9E1B22' : '#0F172A'}
-              strokeWidth={1.5}
-              strokeDasharray={isReturn ? '5 4' : undefined}
-              markerEnd={marker}
-            />
-            <rect
-              x={midX - Math.min(labelText.length * 3.1 + 10, 120)}
-              y={y - 21}
-              width={Math.min(labelText.length * 6.2 + 20, 240)}
-              height={16}
-              rx={3}
-              fill="#FFFFFF"
-            />
-            <text
-              x={midX}
-              y={y - 9}
-              textAnchor="middle"
-              fontSize={10.5}
-              fontWeight={600}
-              fill={isReturn ? '#9E1B22' : '#0F172A'}
-            >
-              {labelText.length > 38 ? `${labelText.slice(0, 37)}…` : labelText}
-            </text>
+            {/* Quadro do Fragmento Combinado (alt / opt / loop) */}
+            {frag && (
+              <g>
+                <rect
+                  x={fragMinX}
+                  y={y - 30}
+                  width={Math.max(fragMaxX - fragMinX, 170)}
+                  height={frag === 'alt' && msg.elseLabel ? 56 : 44}
+                  fill="none"
+                  stroke="#64748B"
+                  strokeWidth={1.1}
+                />
+                <rect
+                  x={fragMinX}
+                  y={y - 30}
+                  width={36}
+                  height={15}
+                  fill="#0F172A"
+                />
+                <text
+                  x={fragMinX + 18}
+                  y={y - 19}
+                  textAnchor="middle"
+                  fontSize={9.5}
+                  fontWeight={700}
+                  fill="#FFFFFF"
+                >
+                  {frag}
+                </text>
+                {msg.condition && (
+                  <text
+                    x={fragMinX + 42}
+                    y={y - 19}
+                    fontSize={9.5}
+                    fontWeight={600}
+                    fill="#9E1B22"
+                  >
+                    {`[${msg.condition}]`}
+                  </text>
+                )}
+                {frag === 'alt' && msg.elseLabel && (
+                  <>
+                    <line
+                      x1={fragMinX}
+                      y1={y + 10}
+                      x2={fragMinX + Math.max(fragMaxX - fragMinX, 170)}
+                      y2={y + 10}
+                      stroke="#94A3B8"
+                      strokeDasharray="4 3"
+                    />
+                    <text x={fragMinX + 8} y={y + 22} fontSize={9.5} fill="#475569">
+                      {`[senão] ${msg.elseLabel}`}
+                    </text>
+                  </>
+                )}
+              </g>
+            )}
+
+            {isSelf ? (
+              <g>
+                <rect x={fromX - 4} y={y - 4} width={8} height={26} fill="#E2E8F0" stroke="#64748B" strokeWidth={0.8} />
+                <path
+                  d={`M ${fromX + 4} ${y} L ${fromX + 44} ${y} L ${fromX + 44} ${y + 20} L ${fromX + 4} ${y + 20}`}
+                  fill="none"
+                  stroke="#0F172A"
+                  strokeWidth={1.5}
+                  markerEnd={marker}
+                />
+                <text x={fromX + 50} y={y + 13} fontSize={10.5} fontWeight={600} fill="#0F172A">
+                  {labelText}
+                </text>
+              </g>
+            ) : (
+              <g>
+                <rect
+                  x={toX - 4}
+                  y={y - 6}
+                  width={8}
+                  height={24}
+                  fill="#E2E8F0"
+                  stroke="#64748B"
+                  strokeWidth={0.8}
+                />
+                <line
+                  x1={fromX + (toX > fromX ? 4 : -4)}
+                  y1={y}
+                  x2={toX - (toX > fromX ? 6 : -6)}
+                  y2={y}
+                  stroke={isReturn ? '#9E1B22' : '#0F172A'}
+                  strokeWidth={1.5}
+                  strokeDasharray={isReturn ? '5 4' : undefined}
+                  markerEnd={marker}
+                />
+                <text
+                  x={(fromX + toX) / 2}
+                  y={y - 8}
+                  textAnchor="middle"
+                  fontSize={10.5}
+                  fontWeight={600}
+                  fill={isReturn ? '#9E1B22' : '#0F172A'}
+                >
+                  {labelText.length > 38 ? `${labelText.slice(0, 37)}…` : labelText}
+                </text>
+              </g>
+            )}
           </g>
         );
       })}

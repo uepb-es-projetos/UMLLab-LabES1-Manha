@@ -10,11 +10,11 @@ export const ClassSvg: React.FC<ClassSvgProps> = ({ data, svgRef }) => {
   const { classes, relationships } = data;
 
   const cols = classes.length <= 2 ? Math.max(classes.length, 1) : 3;
-  const cardW = 240;
-  const colGap = 95;
-  const rowGap = 85;
+  const cardW = 250;
+  const colGap = 100;
+  const rowGap = 90;
   const marginX = 48;
-  const marginY = 42;
+  const marginY = 40;
 
   const cardHeights = classes.map((c) => {
     const attrH = Math.max(c.attributes.length, 1) * 18 + 14;
@@ -52,8 +52,8 @@ export const ClassSvg: React.FC<ClassSvgProps> = ({ data, svgRef }) => {
     curY += rowHeights[r] + rowGap;
   }
 
-  const width = Math.max(marginX * 2 + cols * cardW + (cols - 1) * colGap, 760);
-  const height = Math.max(curY + 20, 380);
+  const width = Math.max(marginX * 2 + cols * cardW + (cols - 1) * colGap, 780);
+  const height = Math.max(curY + 24, 380);
 
   return (
     <svg
@@ -205,7 +205,6 @@ export const ClassSvg: React.FC<ClassSvgProps> = ({ data, svgRef }) => {
               stroke="#0F172A"
               strokeWidth={1.7}
             />
-            {/* Cabeçalho da Classe */}
             <rect x={pos.x} y={headerY} width={pos.w} height={34} rx={4} fill="#F8FAFC" />
             <line x1={pos.x} y1={attrY} x2={pos.x + pos.w} y2={attrY} stroke="#0F172A" strokeWidth={1.2} />
             <text
@@ -225,41 +224,48 @@ export const ClassSvg: React.FC<ClassSvgProps> = ({ data, svgRef }) => {
                 (sem atributos)
               </text>
             ) : (
-              cls.attributes.map((attr, i) => (
-                <text
-                  key={attr.id}
-                  x={pos.x + 10}
-                  y={attrY + 18 + i * 18}
-                  fontSize={11}
-                  fontFamily="JetBrains Mono, Consolas, monospace"
-                  fill="#1E293B"
-                >
-                  {`${attr.visibility} ${attr.name}: ${attr.type}`.slice(0, 30)}
-                </text>
-              ))
+              cls.attributes.map((attr, i) => {
+                const def = attr.defaultValue?.trim() ? ` = ${attr.defaultValue.trim()}` : '';
+                const text = `${attr.visibility} ${attr.name}: ${attr.type}${def}`;
+                return (
+                  <text
+                    key={attr.id}
+                    x={pos.x + 10}
+                    y={attrY + 18 + i * 18}
+                    fontSize={10.5}
+                    fontFamily="JetBrains Mono, Consolas, monospace"
+                    fill="#1E293B"
+                  >
+                    {text.slice(0, 32)}
+                  </text>
+                );
+              })
             )}
 
-            {/* Divisor Métodos */}
             <line x1={pos.x} y1={methY} x2={pos.x + pos.w} y2={methY} stroke="#0F172A" strokeWidth={1.2} />
 
             {/* Métodos */}
             {cls.methods.length === 0 ? (
               <text x={pos.x + 10} y={methY + 18} fontSize={10.5} fontStyle="italic" fill="#94A3B8">
-                (sem operações)
+                (sem métodos)
               </text>
             ) : (
-              cls.methods.map((m, i) => (
-                <text
-                  key={m.id}
-                  x={pos.x + 10}
-                  y={methY + 18 + i * 18}
-                  fontSize={11}
-                  fontFamily="JetBrains Mono, Consolas, monospace"
-                  fill="#1E293B"
-                >
-                  {`${m.visibility} ${m.name}(): ${m.returnType || 'void'}`.slice(0, 30)}
-                </text>
-              ))
+              cls.methods.map((m, i) => {
+                const params = m.parameters?.trim() ?? '';
+                const text = `${m.visibility} ${m.name}(${params}): ${m.returnType || 'void'}`;
+                return (
+                  <text
+                    key={m.id}
+                    x={pos.x + 10}
+                    y={methY + 18 + i * 18}
+                    fontSize={10.5}
+                    fontFamily="JetBrains Mono, Consolas, monospace"
+                    fill="#1E293B"
+                  >
+                    {text.slice(0, 32)}
+                  </text>
+                );
+              })
             )}
           </g>
         );

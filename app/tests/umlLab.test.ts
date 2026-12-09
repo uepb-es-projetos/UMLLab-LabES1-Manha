@@ -18,7 +18,7 @@ describe('UML Lab — Validações, Storage e PDF por Equipe', () => {
     expect(issues.some((i) => i.id === 'seq-few-participants')).toBe(true);
   });
 
-  it('detecta ator sem funcionalidade e classe duplicada', () => {
+  it('detecta ator sem funcionalidade, classe duplicada e herança circular', () => {
     const ws = createEmptyWorkspace();
     ws.identification = {
       fullName: 'Equipe E1',
@@ -34,9 +34,35 @@ describe('UML Lab — Validações, Storage e PDF por Equipe', () => {
       { id: 'c1', name: 'Aluno', attributes: [], methods: [] },
       { id: 'c2', name: 'aluno', attributes: [], methods: [] },
     ];
+    ws.classLab.relationships = [
+      {
+        id: 'r1',
+        kind: 'generalization',
+        sourceClassId: 'c1',
+        targetClassId: 'c2',
+        sourceMultiplicity: '',
+        targetMultiplicity: '',
+      },
+      {
+        id: 'r2',
+        kind: 'generalization',
+        sourceClassId: 'c2',
+        targetClassId: 'c1',
+        sourceMultiplicity: '',
+        targetMultiplicity: '',
+      },
+    ];
     const issues = validateWorkspace(ws);
     expect(issues.some((i) => i.id === 'uc-actor-orphan-a1')).toBe(true);
     expect(issues.some((i) => i.id === 'cls-dup-aluno')).toBe(true);
+    expect(issues.some((i) => i.id === 'cls-circular-gen')).toBe(true);
+  });
+
+  it('detecta referência inconsistente entre LAB 02 e LAB 01', () => {
+    const ws = createEmptyWorkspace();
+    ws.activityLab.selectedUseCaseId = 'uc-inexistente';
+    const issues = validateWorkspace(ws);
+    expect(issues.some((i) => i.id === 'act-stale-usecase-ref')).toBe(true);
   });
 
   it('exporta e restaura backup JSON preservando dados da equipe', () => {
