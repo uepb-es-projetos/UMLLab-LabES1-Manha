@@ -230,7 +230,6 @@ export function App() {
 
             {workspace.currentStep === 'prioritization' && (
               <PrioritizationPage
-                projectName={workspace.identification.projectName}
                 useCases={workspace.useCaseLab.useCases}
                 onChangePriority={(ucId, priority) =>
                   setWorkspace((prev) => ({

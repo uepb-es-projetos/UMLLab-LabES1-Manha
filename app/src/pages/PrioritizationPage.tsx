@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { FeaturePriority, UseCaseItem } from '../types/uml';
 
 interface PrioritizationPageProps {
-  projectName: string;
   useCases: UseCaseItem[];
   onChangePriority: (useCaseId: string, priority: FeaturePriority) => void;
   onPrev: () => void;
@@ -11,7 +10,6 @@ interface PrioritizationPageProps {
 }
 
 export const PrioritizationPage: React.FC<PrioritizationPageProps> = ({
-  projectName,
   useCases,
   onChangePriority,
   onPrev,
