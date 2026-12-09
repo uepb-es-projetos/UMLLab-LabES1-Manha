@@ -176,8 +176,8 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
           </div>
 
           <PedagogicalBox
-            title="Como essa funcionalidade acontece? (Conceitos UML)"
-            explanation="Descreve o fluxo do início ao fim, com ações, decisões, caminhos alternativos, raias de responsabilidade e paralelismo opcional."
+            title="Atividades — Ajuda rápida"
+            explanation="Mostra o passo a passo da funcionalidade: início, ações, decisões [Sim/Não] e encerramento."
             concepts={ACTIVITY_CONCEPTS}
           />
 

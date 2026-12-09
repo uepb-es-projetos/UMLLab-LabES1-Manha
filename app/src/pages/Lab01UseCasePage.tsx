@@ -102,9 +102,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
       setActorRole('');
     }
     setSelectedActors((prev) => [...prev, newActor.id]);
-    setFeedback(
-      `Ator "${clean}": fica fora da fronteira do sistema e representa quem interage com o software.`,
-    );
+    setFeedback(`Ator "${clean}" adicionado fora da fronteira do sistema.`);
   };
 
   const removeActor = (id: string) => {
@@ -149,9 +147,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
     });
     setUcName('');
     setSelectedReqId('');
-    setFeedback(
-      `Caso de uso "${clean}": conectado por linha contínua (associação) aos atores escolhidos.`,
-    );
+    setFeedback(`Caso de uso "${clean}" ligado aos atores selecionados.`);
   };
 
   const addRelationship = () => {
@@ -200,8 +196,8 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
           </div>
 
           <PedagogicalBox
-            title="Quem pode fazer o quê? (Conceitos UML)"
-            explanation="Atores ficam fora da caixa do sistema; funcionalidades (casos de uso com verbos no infinitivo) ficam dentro."
+            title="Casos de Uso — Ajuda rápida"
+            explanation="Atores ficam fora da fronteira do sistema; funcionalidades (verbo no infinitivo) ficam dentro."
             concepts={USE_CASE_CONCEPTS}
           />
 

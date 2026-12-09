@@ -276,8 +276,8 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
           </div>
 
           <PedagogicalBox
-            title="Estrutura do código (Conceitos UML)"
-            explanation="Planeja as classes do domínio, seus dados, métodos e relacionamentos antes da implementação. Não confunda com diagrama de banco de dados (DER)."
+            title="Classes — Ajuda rápida"
+            explanation="Define as classes do sistema, seus atributos, métodos e multiplicidades (não é diagrama de banco de dados)."
             concepts={CLASS_CONCEPTS}
           />
 

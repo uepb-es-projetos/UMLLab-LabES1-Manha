@@ -153,8 +153,8 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
           </div>
 
           <PedagogicalBox
-            title="Quem se comunica com quem e em qual ordem? (Conceitos UML)"
-            explanation="Consulte o C4 Model da equipe para definir os participantes e represente as chamadas em ordem temporal de cima para baixo."
+            title="Sequência — Ajuda rápida"
+            explanation="Mostra a troca de mensagens em ordem cronológica entre os participantes do C4 Model."
             concepts={SEQUENCE_CONCEPTS}
           />
 

@@ -40,13 +40,13 @@ export const PedagogicalBox: React.FC<PedagogicalBoxProps> = ({
           <span>{title}</span>
         </span>
         <span className="inline-flex items-center gap-1 text-[11px] text-[#64748B]">
-          {open ? 'Ocultar guia' : 'Guia e exemplos UML'}
+          {open ? 'Fechar' : 'Ajuda rápida'}
           {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </span>
       </button>
 
       {open && (
-        <div className="mt-2 space-y-2.5 text-[12px] text-[#334155] leading-relaxed pl-1">
+        <div className="mt-2 space-y-2 text-[12px] text-[#334155] leading-relaxed pl-1">
           <p>{explanation}</p>
           {example && (
             <p className="text-[#64748B]">
@@ -79,27 +79,20 @@ export const PedagogicalBox: React.FC<PedagogicalBoxProps> = ({
                     <span className="font-mono text-[#9E1B22]">{concepts[activeIdx].symbol}</span>
                   </div>
                   <div>
-                    <strong className="text-[#0F172A]">O que significa:</strong>{' '}
+                    <strong className="text-[#0F172A]">O que é:</strong>{' '}
                     {concepts[activeIdx].meaning}
-                  </div>
-                  <div>
-                    <strong className="text-[#0F172A]">Para que serve:</strong>{' '}
-                    {concepts[activeIdx].purpose}
                   </div>
                   <div>
                     <strong className="text-emerald-800">Quando usar:</strong>{' '}
                     {concepts[activeIdx].whenToUse}
                   </div>
                   <div>
-                    <strong className="text-[#9E1B22]">Quando NÃO usar:</strong>{' '}
+                    <strong className="text-[#9E1B22]">Evite:</strong>{' '}
                     {concepts[activeIdx].whenNotToUse}
                   </div>
                   <div>
-                    <strong className="text-[#0F172A]">Exemplo visual:</strong>{' '}
+                    <strong className="text-[#0F172A]">Exemplo:</strong>{' '}
                     {concepts[activeIdx].example}
-                  </div>
-                  <div className="pt-0.5 text-[#0F172A] italic">
-                    Pergunta orientadora: {concepts[activeIdx].question}
                   </div>
                 </div>
               )}
@@ -119,7 +112,7 @@ export const FeedbackBanner: React.FC<FeedbackBannerProps> = ({ message }) => {
   if (!message) return null;
   return (
     <div className="border-l-2 border-[#9E1B22] bg-[#F8FAFC] px-3 py-1.5 text-[11.5px] text-[#334155]">
-      <strong className="text-[#0F172A]">Significado na UML:</strong> {message}
+      {message}
     </div>
   );
 };
