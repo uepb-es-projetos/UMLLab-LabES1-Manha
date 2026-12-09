@@ -29,8 +29,7 @@ export const PrioritizationPage: React.FC<PrioritizationPageProps> = ({
             Priorização de funcionalidades
           </h2>
           <p className="mt-0.5 text-xs text-[#64748B]">
-            Projeto: <strong className="text-[#0F172A]">{projectName || 'Projeto da Equipe'}</strong> &middot;
-            Classifique o que será implementado em fevereiro (sugestão: 2 a 3 essenciais).
+            Classifique o que será implementado em fevereiro.
           </p>
         </div>
 
@@ -70,9 +69,9 @@ export const PrioritizationPage: React.FC<PrioritizationPageProps> = ({
                         : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]'
                     }`}
                   >
-                    <option value="essential">Essencial (fevereiro)</option>
-                    <option value="complementary">Complementar (se houver tempo)</option>
-                    <option value="future">Futura (próxima etapa)</option>
+                    <option value="essential">Essencial</option>
+                    <option value="complementary">Complementar</option>
+                    <option value="future">Futura</option>
                   </select>
                 </div>
               );
@@ -83,11 +82,11 @@ export const PrioritizationPage: React.FC<PrioritizationPageProps> = ({
         {/* Contadores */}
         <div className="grid grid-cols-3 gap-4 pt-2">
           <div>
-            <div className="text-xs text-[#64748B]">Obrigatórias (Essenciais)</div>
+            <div className="text-xs text-[#64748B]">Obrigatórias</div>
             <div className="mt-0.5 text-lg font-bold text-emerald-700">{essentialCount}</div>
           </div>
           <div>
-            <div className="text-xs text-[#64748B]">Opcionais (Complementares)</div>
+            <div className="text-xs text-[#64748B]">Opcionais</div>
             <div className="mt-0.5 text-lg font-bold text-[#0F172A]">{complementaryCount}</div>
           </div>
           <div>

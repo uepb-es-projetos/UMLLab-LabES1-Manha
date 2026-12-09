@@ -176,7 +176,7 @@ export function App() {
               </nav>
 
               <span className="hidden md:inline-block whitespace-nowrap text-[11px] font-mono text-[#64748B]">
-                {currentStepIdx + 1}/{LAB_STEPS.length} ({progressPercent}%)
+                {currentStepIdx + 1}/{LAB_STEPS.length}
               </span>
             </div>
             <div className="h-0.5 w-full bg-[#E2E8F0]">
