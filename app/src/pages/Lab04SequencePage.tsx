@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Trash2 } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { FeedbackBanner, PedagogicalBox } from '../components/PedagogicalBox';
 import { SEQUENCE_CONCEPTS } from '../config/umlConcepts';
