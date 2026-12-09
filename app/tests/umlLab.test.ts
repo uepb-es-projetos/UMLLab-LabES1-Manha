@@ -3,9 +3,9 @@ import {
   createEmptyWorkspace,
   exportWorkspaceBackup,
   importWorkspaceBackup,
-} from '../storage/labStorage';
-import { buildUmlPdfFileName } from '../reports/umlPdfGenerator';
-import { validateWorkspace } from '../validation/structuralValidator';
+} from '../src/storage/labStorage';
+import { buildUmlPdfFileName } from '../src/reports/umlPdfGenerator';
+import { validateWorkspace } from '../src/validation/structuralValidator';
 
 describe('UML Lab — Validações, Storage e PDF por Equipe', () => {
   it('detecta campos obrigatórios e diagramas vazios no workspace inicial', () => {
