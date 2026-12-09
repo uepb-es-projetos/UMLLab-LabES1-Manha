@@ -478,6 +478,44 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                   >
                     + Conectar Classes
                   </button>
+
+                  {/* Guia rápido de Ligações e Multiplicidades */}
+                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11.5px] text-[#334155] space-y-2.5">
+                    <div>
+                      <p className="font-bold text-[#0F172A] mb-1">Tipos de ligação</p>
+                      <ul className="space-y-1">
+                        <li className={relKind === 'association' ? 'font-semibold text-[#9E1B22]' : ''}>
+                          <strong>Associação:</strong> ligação comum entre duas classes (ex.: Professor ↔ Turma).
+                        </li>
+                        <li className={relKind === 'aggregation' ? 'font-semibold text-[#9E1B22]' : ''}>
+                          <strong>Agregação (losango vazio):</strong> relação todo–parte onde a parte existe sem o todo (ex.: Equipe e Jogador).
+                        </li>
+                        <li className={relKind === 'composition' ? 'font-semibold text-[#9E1B22]' : ''}>
+                          <strong>Composição (losango preenchido):</strong> a parte depende do todo para existir (ex.: Pedido e ItemPedido).
+                        </li>
+                        <li className={relKind === 'generalization' ? 'font-semibold text-[#9E1B22]' : ''}>
+                          <strong>Herança (triângulo vazio):</strong> classe B é um tipo mais específico de A, ou vice-versa (ex.: Professor herda de Usuário).
+                        </li>
+                        <li className={relKind === 'dependency' ? 'font-semibold text-[#9E1B22]' : ''}>
+                          <strong>Dependência (seta tracejada):</strong> uma classe apenas utiliza a outra em alguma operação.
+                        </li>
+                      </ul>
+                    </div>
+
+                    {relKind !== 'generalization' && relKind !== 'dependency' && (
+                      <div className="border-t border-[#E2E8F0] pt-2">
+                        <p className="font-bold text-[#0F172A] mb-1">
+                          Quantidade (Multiplicidade)
+                        </p>
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px]">
+                          <span><strong>1</strong> — exatamente um</span>
+                          <span><strong>0..1</strong> — nenhum ou um</span>
+                          <span><strong>0..*</strong> — nenhum ou vários</span>
+                          <span><strong>1..*</strong> — um ou vários</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
             </div>
