@@ -9,7 +9,7 @@ export interface ClassTeamInfo {
   integrantes: string;
 }
 
-export const ACTIVE_SHIFT: ClassShift = 'NOITE';
+export const ACTIVE_SHIFT: ClassShift = 'MANHA';
 
 export const TEAMS_BY_SHIFT: Record<ClassShift, ClassTeamInfo[]> = {
   MANHA: [
