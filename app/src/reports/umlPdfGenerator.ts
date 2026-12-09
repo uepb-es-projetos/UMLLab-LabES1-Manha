@@ -156,19 +156,8 @@ export async function generateUmlPdfReport(
   addParagraph(`Descrição do sistema: ${id.systemDescription || 'Não informada.'}`);
   addParagraph(`Problema que o sistema pretende resolver: ${id.problemStatement || 'Não informado.'}`);
 
-  // Respostas das Questões Finais
-  addSectionTitle('2. Respostas das Questões Finais');
-  const ref = workspace.reflection;
-  addParagraph(`1) Qual funcionalidade do projeto a equipe detalhou?\n${ref.detailedFeature || 'Não respondida.'}`);
-  addParagraph(
-    `2) Como os diagramas ajudarão na implementação do sistema?\n${ref.implementationHelp || 'Não respondida.'}`,
-  );
-  addParagraph(
-    `3) Qual informação ou regra do projeto precisou ser esclarecida durante a modelagem?\n${ref.clarifiedRule || 'Não respondida.'}`,
-  );
-
   // Resultado das Verificações Estruturais
-  addSectionTitle('3. Resultado das Verificações Estruturais');
+  addSectionTitle('2. Resultado das Verificações Estruturais');
   if (issues.length === 0) {
     addParagraph(
       'Nenhuma inconsistência estrutural detectada automaticamente. Observação: a avaliação conceitual dos diagramas será realizada pela professora.',

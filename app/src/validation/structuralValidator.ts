@@ -299,17 +299,5 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
     }
   }
 
-  // 5. Questões finais
-  const ref = workspace.reflection;
-  if (!ref.detailedFeature.trim() || !ref.implementationHelp.trim() || !ref.clarifiedRule.trim()) {
-    issues.push({
-      id: 'delivery-reflection-missing',
-      lab: 'delivery',
-      severity: 'warning',
-      title: 'Respostas das questões finais da atividade ainda não preenchidas.',
-      howToFix: 'Responda às 3 perguntas curtas na etapa final antes de gerar o relatório PDF.',
-    });
-  }
-
   return issues;
 }
