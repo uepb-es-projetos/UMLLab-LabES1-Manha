@@ -110,7 +110,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
       <div className="lg:col-span-5 space-y-3">
         <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-3.5">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-            <h2 className="text-sm font-bold text-[#0F172A]">4. Sequência</h2>
+            <h2 className="text-sm font-bold text-[#0F172A]">3. Sequência</h2>
             <button
               type="button"
               onClick={generateStarterFlow}

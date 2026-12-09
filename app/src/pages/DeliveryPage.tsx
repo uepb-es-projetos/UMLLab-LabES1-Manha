@@ -8,7 +8,6 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { UseCaseSvg } from '../diagrams/UseCaseSvg';
-import { ActivitySvg } from '../diagrams/ActivitySvg';
 import { ClassSvg } from '../diagrams/ClassSvg';
 import { SequenceSvg } from '../diagrams/SequenceSvg';
 import {
@@ -34,7 +33,6 @@ export const DeliveryPage: React.FC<DeliveryPageProps> = ({
   onReviewActivity,
 }) => {
   const ucSvgRef = useRef<SVGSVGElement>(null);
-  const actSvgRef = useRef<SVGSVGElement>(null);
   const clsSvgRef = useRef<SVGSVGElement>(null);
   const seqSvgRef = useRef<SVGSVGElement>(null);
 
@@ -48,23 +46,18 @@ export const DeliveryPage: React.FC<DeliveryPageProps> = ({
     try {
       const result = await generateUmlPdfReport(workspace, issues, [
         {
-          title: 'LAB 01 — Diagrama de Casos de Uso',
+          title: 'Diagrama de Casos de Uso',
           subtitle: 'Atores, funcionalidades e relacionamentos',
           svgElement: ucSvgRef.current,
         },
         {
-          title: 'LAB 02 — Diagrama de Atividades',
-          subtitle: `Funcionalidade: ${workspace.activityLab.featureName || 'Não informada'}`,
-          svgElement: actSvgRef.current,
-        },
-        {
-          title: 'LAB 03 — Diagrama de Classes',
+          title: 'Diagrama de Classes',
           subtitle: 'Classes de domínio, atributos, operações e multiplicidades',
           svgElement: clsSvgRef.current,
         },
         {
-          title: 'LAB 04 — Diagrama de Sequência',
-          subtitle: `Funcionalidade: ${workspace.sequenceLab.featureName || workspace.activityLab.featureName || 'Não informada'}`,
+          title: 'Diagrama de Sequência',
+          subtitle: `Funcionalidade: ${workspace.sequenceLab.featureName || workspace.useCaseLab.useCases[0]?.name || 'Não informada'}`,
           svgElement: seqSvgRef.current,
         },
       ]);
@@ -98,14 +91,13 @@ export const DeliveryPage: React.FC<DeliveryPageProps> = ({
           projectName={workspace.identification.projectName}
           data={workspace.useCaseLab}
         />
-        <ActivitySvg svgRef={actSvgRef} data={workspace.activityLab} />
         <ClassSvg svgRef={clsSvgRef} data={workspace.classLab} />
         <SequenceSvg
           svgRef={seqSvgRef}
           data={{
             ...workspace.sequenceLab,
             featureName:
-              workspace.sequenceLab.featureName || workspace.activityLab.featureName,
+              workspace.sequenceLab.featureName || workspace.useCaseLab.useCases[0]?.name || '',
           }}
         />
       </div>

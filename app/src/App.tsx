@@ -5,7 +5,6 @@ import { ACTIVE_SHIFT, getTeamsForShift, type ClassTeamInfo } from './config/tea
 import { ProjectsDirectoryPage } from './pages/ProjectsDirectoryPage';
 import { IdentificationStep } from './pages/IdentificationStep';
 import { Lab01UseCasePage } from './pages/Lab01UseCasePage';
-import { Lab02ActivityPage } from './pages/Lab02ActivityPage';
 import { Lab03ClassPage } from './pages/Lab03ClassPage';
 import { Lab04SequencePage } from './pages/Lab04SequencePage';
 import { DeliveryPage } from './pages/DeliveryPage';
@@ -281,27 +280,16 @@ export function App() {
                 issues={allIssues.filter((i) => i.lab === 'lab-01')}
                 onChange={(useCaseLab) => setWorkspace((prev) => ({ ...prev, useCaseLab }))}
                 onPrev={() => goToStep('identification')}
-                onNext={() => goToStep('lab-02')}
-              />
-            )}
-
-            {workspace.currentStep === 'lab-02' && (
-              <Lab02ActivityPage
-                data={workspace.activityLab}
-                useCases={workspace.useCaseLab.useCases}
-                issues={allIssues.filter((i) => i.lab === 'lab-02')}
-                onChange={(activityLab) => setWorkspace((prev) => ({ ...prev, activityLab }))}
-                onPrev={() => goToStep('lab-01')}
                 onNext={() => goToStep('lab-03')}
               />
             )}
 
-            {workspace.currentStep === 'lab-03' && (
+            {(workspace.currentStep === 'lab-03' || workspace.currentStep === 'lab-02') && (
               <Lab03ClassPage
                 data={workspace.classLab}
                 issues={allIssues.filter((i) => i.lab === 'lab-03')}
                 onChange={(classLab) => setWorkspace((prev) => ({ ...prev, classLab }))}
-                onPrev={() => goToStep('lab-02')}
+                onPrev={() => goToStep('lab-01')}
                 onNext={() => goToStep('lab-04')}
               />
             )}
@@ -309,7 +297,7 @@ export function App() {
             {workspace.currentStep === 'lab-04' && (
               <Lab04SequencePage
                 data={workspace.sequenceLab}
-                defaultFeatureName={workspace.activityLab.featureName}
+                defaultFeatureName={workspace.useCaseLab.useCases[0]?.name ?? ''}
                 actors={workspace.useCaseLab.actors}
                 classes={workspace.classLab.classes}
                 issues={allIssues.filter((i) => i.lab === 'lab-04')}

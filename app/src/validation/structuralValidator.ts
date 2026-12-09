@@ -180,70 +180,7 @@ export function validateWorkspace(workspace: UmlLabWorkspace): ValidationIssue[]
     });
   }
 
-  // 2. LAB 02 — Atividades
-  const act = workspace.activityLab;
-  if (act.selectedUseCaseId && !useCases.some((u) => u.id === act.selectedUseCaseId)) {
-    issues.push({
-      id: 'act-stale-usecase-ref',
-      lab: 'lab-02',
-      severity: 'warning',
-      title: 'A funcionalidade referenciada do LAB 01 foi removida ou alterada.',
-      howToFix: 'Selecione novamente uma funcionalidade atualizada do LAB 01.',
-    });
-  }
-  if (!act.featureName.trim()) {
-    issues.push({
-      id: 'act-no-feature',
-      lab: 'lab-02',
-      severity: 'error',
-      title: 'Nenhuma funcionalidade selecionada para o Diagrama de Atividades.',
-      howToFix: 'Selecione uma funcionalidade cadastrada no LAB 01 ou informe o nome da funcionalidade.',
-    });
-  }
-  if (act.steps.length === 0) {
-    issues.push({
-      id: 'act-no-steps',
-      lab: 'lab-02',
-      severity: 'error',
-      title: 'Diagrama de Atividades sem etapas ou ações.',
-      howToFix: 'Adicione as ações executadas na funcionalidade para formar o fluxo entre início e fim.',
-    });
-  } else {
-    act.steps.forEach((step, idx) => {
-      if (step.kind === 'action' && !step.label.trim()) {
-        issues.push({
-          id: `act-empty-action-${step.id}`,
-          lab: 'lab-02',
-          severity: 'error',
-          title: `Etapa ${idx + 1} (Ação) está sem descrição.`,
-          howToFix: 'Informe o nome da ação realizada nesta etapa.',
-        });
-      }
-      if (step.kind === 'decision') {
-        if (!step.label.trim() || !step.trueAction?.trim() || !step.falseAction?.trim()) {
-          issues.push({
-            id: `act-incomplete-decision-${step.id}`,
-            lab: 'lab-02',
-            severity: 'error',
-            title: `Decisão incompleta na etapa ${idx + 1}.`,
-            howToFix:
-              'Preencha a condição verificada, o caminho [Sim] e o caminho [Não].',
-          });
-        }
-      }
-    });
-    if (!act.endOutcome.trim()) {
-      issues.push({
-        id: 'act-no-end',
-        lab: 'lab-02',
-        severity: 'warning',
-        title: 'Atividade sem continuidade final definida.',
-        howToFix: 'Informe como a funcionalidade termina para encerrar o fluxo no nó final.',
-      });
-    }
-  }
-
-  // 3. LAB 03 — Classes
+  // 2. LAB 03 — Classes
   const cls = workspace.classLab;
   if (cls.classes.length === 0) {
     issues.push({

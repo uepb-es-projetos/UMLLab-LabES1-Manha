@@ -13,7 +13,6 @@ describe('UML Lab — Validações, Storage e PDF por Equipe', () => {
     const issues = validateWorkspace(ws);
     expect(issues.some((i) => i.id === 'id-required-fields')).toBe(true);
     expect(issues.some((i) => i.id === 'uc-no-actors')).toBe(true);
-    expect(issues.some((i) => i.id === 'act-no-steps')).toBe(true);
     expect(issues.some((i) => i.id === 'cls-empty')).toBe(true);
     expect(issues.some((i) => i.id === 'seq-few-participants')).toBe(true);
   });
@@ -56,13 +55,6 @@ describe('UML Lab — Validações, Storage e PDF por Equipe', () => {
     expect(issues.some((i) => i.id === 'uc-actor-orphan-a1')).toBe(true);
     expect(issues.some((i) => i.id === 'cls-dup-aluno')).toBe(true);
     expect(issues.some((i) => i.id === 'cls-circular-gen')).toBe(true);
-  });
-
-  it('detecta referência inconsistente entre LAB 02 e LAB 01', () => {
-    const ws = createEmptyWorkspace();
-    ws.activityLab.selectedUseCaseId = 'uc-inexistente';
-    const issues = validateWorkspace(ws);
-    expect(issues.some((i) => i.id === 'act-stale-usecase-ref')).toBe(true);
   });
 
   it('exporta e restaura backup JSON preservando dados da equipe', () => {

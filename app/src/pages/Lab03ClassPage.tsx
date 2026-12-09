@@ -195,7 +195,7 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
       <div className="lg:col-span-5 space-y-3">
         <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
-            <h2 className="text-sm font-bold text-[#0F172A]">3. Classes</h2>
+            <h2 className="text-sm font-bold text-[#0F172A]">2. Classes</h2>
             <button
               type="button"
               onClick={loadExample}
@@ -490,7 +490,7 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
             onClick={onPrev}
             className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Atividades
+            <ArrowLeft className="h-3.5 w-3.5" /> Casos de Uso
           </button>
           <button
             type="button"

@@ -1,12 +1,12 @@
 import React, { useRef, useState } from 'react';
-import { ArrowRight, Plus, Trash2, Upload } from 'lucide-react';
-import { createId, importWorkspaceBackup } from '../storage/labStorage';
+import { ArrowRight, Upload } from 'lucide-react';
+import { importWorkspaceBackup } from '../storage/labStorage';
 import type { ProjectRequirement, StudentIdentification, UmlLabWorkspace } from '../types/uml';
 
 interface IdentificationStepProps {
   workspace: UmlLabWorkspace;
   onUpdateIdentification: (patch: Partial<StudentIdentification>) => void;
-  onUpdateRequirements: (reqs: ProjectRequirement[]) => void;
+  onUpdateRequirements?: (reqs: ProjectRequirement[]) => void;
   onImportWorkspace: (ws: UmlLabWorkspace) => void;
   onNext: () => void;
 }
@@ -14,14 +14,10 @@ interface IdentificationStepProps {
 export const IdentificationStep: React.FC<IdentificationStepProps> = ({
   workspace,
   onUpdateIdentification,
-  onUpdateRequirements,
   onImportWorkspace,
   onNext,
 }) => {
   const id = workspace.identification;
-  const [reqCode, setReqCode] = useState('RF01');
-  const [reqTitle, setReqTitle] = useState('');
-  const [reqKind, setReqKind] = useState<'RF' | 'HU'>('RF');
   const [error, setError] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -33,22 +29,6 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
     }
     setError('');
     onNext();
-  };
-
-  const handleAddReq = () => {
-    if (!reqTitle.trim()) return;
-    const nextNum = workspace.requirements.length + 2;
-    onUpdateRequirements([
-      ...workspace.requirements,
-      {
-        id: createId('req'),
-        code: reqCode.trim() || `${reqKind}${String(workspace.requirements.length + 1).padStart(2, '0')}`,
-        title: reqTitle.trim(),
-        kind: reqKind,
-      },
-    ]);
-    setReqCode(`${reqKind}${String(nextNum).padStart(2, '0')}`);
-    setReqTitle('');
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -155,74 +135,12 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
             </div>
           </div>
 
-          {/* Requisitos opcionais */}
-          <div className="border-t border-[#E2E8F0] pt-4">
-            <label className="block text-xs font-semibold text-[#334155] mb-2">
-              Requisitos Funcionais / Histórias de Usuário (opcional, para vincular aos diagramas)
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <select
-                value={reqKind}
-                onChange={(e) => setReqKind(e.target.value as 'RF' | 'HU')}
-                className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold"
-              >
-                <option value="RF">RF</option>
-                <option value="HU">HU</option>
-              </select>
-              <input
-                type="text"
-                value={reqCode}
-                onChange={(e) => setReqCode(e.target.value)}
-                className="w-20 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-mono"
-              />
-              <input
-                type="text"
-                value={reqTitle}
-                onChange={(e) => setReqTitle(e.target.value)}
-                placeholder="Ex.: Permitir cadastro de usuário no sistema"
-                className="flex-1 min-w-[200px] rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
-              />
-              <button
-                type="button"
-                onClick={handleAddReq}
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#334155] hover:bg-slate-50"
-              >
-                <Plus className="h-3.5 w-3.5" /> Adicionar
-              </button>
-            </div>
-
-            {workspace.requirements.length > 0 && (
-              <ul className="mt-2.5 space-y-1">
-                {workspace.requirements.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs"
-                  >
-                    <span>
-                      <strong className="font-mono text-[#9E1B22] mr-2">[{r.code}]</strong>
-                      {r.title}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateRequirements(workspace.requirements.filter((item) => item.id !== r.id))
-                      }
-                      className="text-slate-400 hover:text-red-600 p-0.5"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
           <div className="flex justify-end pt-2">
             <button
               type="submit"
               className="inline-flex items-center gap-2 rounded bg-[#9E1B22] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#7E1218] transition"
             >
-              Começar Modelagem UML (LAB 01)
+              Começar Modelagem UML (Casos de Uso)
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
