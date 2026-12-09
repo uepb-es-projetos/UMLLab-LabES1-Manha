@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { ArrowRight, Plus, Trash2, Upload } from 'lucide-react';
-import { CLASS_SHIFTS } from '../config/academic';
 import { createId, importWorkspaceBackup } from '../storage/labStorage';
 import type { ProjectRequirement, StudentIdentification, UmlLabWorkspace } from '../types/uml';
 
@@ -104,33 +103,7 @@ export const IdentificationStep: React.FC<IdentificationStepProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <span className="block text-xs font-semibold text-[#334155] mb-1">Turma</span>
-              <div className="grid grid-cols-2 gap-2">
-                {CLASS_SHIFTS.map((shift) => (
-                  <label
-                    key={shift.id}
-                    className={`cursor-pointer rounded border px-3 py-1.5 text-center text-xs font-semibold transition ${
-                      id.classShift === shift.id
-                        ? 'border-[#9E1B22] bg-[#FEF2F2] text-[#9E1B22]'
-                        : 'border-[#CBD5E1] bg-white text-[#334155] hover:bg-slate-50'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="classShift"
-                      value={shift.id}
-                      checked={id.classShift === shift.id}
-                      onChange={() => onUpdateIdentification({ classShift: shift.id })}
-                      className="sr-only"
-                    />
-                    {shift.shortLabel}
-                  </label>
-                ))}
-              </div>
-            </div>
-
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold text-[#334155] mb-1">
                 Equipe
