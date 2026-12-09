@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RotateCcw, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { ACADEMIC_CONFIG, getShiftLabel, LAB_STEPS } from './config/academic';
 import { ACTIVE_SHIFT, getTeamsForShift, type ClassTeamInfo } from './config/teams';
