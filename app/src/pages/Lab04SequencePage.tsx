@@ -24,12 +24,6 @@ interface Lab04SequencePageProps {
   onNext: () => void;
 }
 
-const C4_SUGGESTIONS: Array<{ name: string; kind: SequenceParticipantKind }> = [
-  { name: 'Interface Web', kind: 'boundary' },
-  { name: 'API / Controlador', kind: 'control' },
-  { name: 'Banco de Dados', kind: 'database' },
-];
-
 export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   data,
   defaultFeatureName,
@@ -47,63 +41,62 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   const [toId, setToId] = useState('');
   const [msgLabel, setMsgLabel] = useState('');
   const [msgType, setMsgType] = useState<SequenceMessageType>('sync');
-  const [msgCondition, setMsgCondition] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const featureName = data.featureName || defaultFeatureName;
 
-  const addParticipant = (nameOverride?: string, kindOverride?: SequenceParticipantKind) => {
-    const clean = (nameOverride ?? pName).trim();
-    const kind = kindOverride ?? pKind;
-    if (!clean) return;
-    if (data.participants.some((p) => p.name.toLowerCase() === clean.toLowerCase())) {
-      setFeedback(`Participante "${clean}" já está na linha do tempo.`);
-      return;
-    }
-    const next = { id: createId('seqp'), name: clean, kind };
+  const generateStarterFlow = () => {
+    const actorName = actors[0]?.name || 'Usuário';
+    const actionLabel = featureName || 'executar funcionalidade';
+    const p1 = createId('seqp');
+    const p2 = createId('seqp');
+    const p3 = createId('seqp');
+    const p4 = createId('seqp');
+
     onChange({
       ...data,
-      featureName: featureName,
-      participants: [...data.participants, next],
+      featureName: actionLabel,
+      participants: [
+        { id: p1, name: actorName, kind: 'actor' },
+        { id: p2, name: 'Interface Web', kind: 'boundary' },
+        { id: p3, name: 'API / Controlador', kind: 'control' },
+        { id: p4, name: 'Banco de Dados', kind: 'database' },
+      ],
+      messages: [
+        { id: createId('m'), fromId: p1, toId: p2, label: actionLabel, type: 'sync' },
+        { id: createId('m'), fromId: p2, toId: p3, label: 'enviarDados()', type: 'sync' },
+        { id: createId('m'), fromId: p3, toId: p4, label: 'salvarRegistro()', type: 'sync' },
+        { id: createId('m'), fromId: p4, toId: p3, label: 'confirmarSalvamento', type: 'return' },
+        { id: createId('m'), fromId: p3, toId: p2, label: 'retornarResultado()', type: 'return' },
+        { id: createId('m'), fromId: p2, toId: p1, label: 'exibirConfirmacao', type: 'return' },
+      ],
     });
-    if (!nameOverride) setPName('');
-    setFeedback(
-      `Participante "${clean}" adicionado: sua linha de vida tracejada mostra o tempo em que ele participa da execução.`,
-    );
+    setFeedback('Fluxo base gerado! Adapte os participantes e mensagens conforme o C4 Model da sua equipe.');
   };
 
-  const removeParticipant = (id: string) => {
+  const addParticipant = (nameOverride?: string, kindOverride?: SequenceParticipantKind) => {
+    const clean = (nameOverride ?? pName).trim();
+    if (!clean) return;
+    if (data.participants.some((p) => p.name.toLowerCase() === clean.toLowerCase())) return;
     onChange({
       ...data,
-      participants: data.participants.filter((p) => p.id !== id),
-      messages: data.messages.filter((m) => m.fromId !== id && m.toId !== id),
+      featureName,
+      participants: [...data.participants, { id: createId('seqp'), name: clean, kind: kindOverride ?? pKind }],
     });
+    if (!nameOverride) setPName('');
   };
 
   const addMessage = () => {
     if (!fromId || !toId || !msgLabel.trim()) return;
     onChange({
       ...data,
-      featureName: featureName,
+      featureName,
       messages: [
         ...data.messages,
-        {
-          id: createId('seqm'),
-          fromId,
-          toId,
-          label: msgLabel.trim(),
-          type: msgType,
-          condition: msgCondition.trim() || undefined,
-        },
+        { id: createId('seqm'), fromId, toId, label: msgLabel.trim(), type: msgType },
       ],
     });
     setMsgLabel('');
-    setMsgCondition('');
-    setFeedback(
-      msgType === 'return'
-        ? 'Mensagem de retorno (seta tracejada): representa a resposta enviada de volta após o processamento.'
-        : 'Mensagem de chamada (seta contínua): representa uma solicitação ou operação disparada entre participantes.',
-    );
   };
 
   const moveMessage = (index: number, dir: -1 | 1) => {
@@ -118,122 +111,132 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
       {/* LADO ESQUERDO */}
-      <div className="lg:col-span-5 space-y-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-          <div>
+      <div className="lg:col-span-5 space-y-3.5">
+        <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[#0F172A]">
-              LAB 04 — Comunicação entre componentes
+              4. Diagrama de Sequência
             </h2>
+            <button
+              type="button"
+              onClick={generateStarterFlow}
+              className="text-[11px] font-semibold text-[#9E1B22] hover:underline"
+            >
+              Gerar fluxo base
+            </button>
           </div>
 
           <PedagogicalBox
-            title="Consulte o C4 Model da sua equipe"
-            explanation="O Diagrama de Sequência mostra como o usuário, a interface, a API/controlador e o banco de dados trocam mensagens na ordem exata da execução. Respeite os contêineres definidos no C4 Model."
-            example="Professor → Interface: registrar frequência → API: enviar dados → Banco: salvar → API → Interface → Professor."
+            title="O que é este diagrama?"
+            explanation="Mostra em ordem de cima para baixo quem envia mensagens para quem durante uma funcionalidade (ex.: Usuário → Tela → API → Banco de Dados), respeitando o C4 Model da equipe."
+            example="Professor → Interface: registrar frequência → API → Banco → retorno até o Professor."
           />
 
           <FeedbackBanner message={feedback} />
 
           {/* Funcionalidade */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2">
-            <label className="block text-xs font-bold text-slate-900">
-              Funcionalidade detalhada (reaproveitada do LAB 02)
+          <input
+            type="text"
+            value={featureName}
+            onChange={(e) => onChange({ ...data, featureName: e.target.value })}
+            placeholder="Funcionalidade (reaproveitada do LAB 02)"
+            className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs font-semibold"
+          />
+
+          {/* 1. Participantes */}
+          <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
+            <label className="block text-xs font-bold text-[#0F172A]">
+              1. Quem participa da comunicação?
             </label>
-            <input
-              type="text"
-              value={featureName}
-              onChange={(e) => onChange({ ...data, featureName: e.target.value })}
-              placeholder="Ex.: Registrar frequência"
-              className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-            />
-            <input
-              type="text"
-              value={data.c4ReferenceNote}
-              onChange={(e) => onChange({ ...data, c4ReferenceNote: e.target.value })}
-              placeholder="Observação do C4 Model (ex.: Frontend React + API Node + PostgreSQL)"
-              className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-            />
-          </div>
-
-          {/* Participantes */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2">
-            <h3 className="text-xs font-bold text-slate-900">
-              1. Quem inicia, recebe, processa e armazena os dados? (Participantes)
-            </h3>
-
-            {/* Sugestões integradas: Atores do Lab 01 + C4 + Classes */}
-            <div className="flex flex-wrap gap-1.5">
-              {actors.map((a) => (
+            <div className="flex flex-wrap gap-1">
+              {actors.slice(0, 2).map((a) => (
                 <button
                   key={a.id}
                   type="button"
                   onClick={() => addParticipant(a.name, 'actor')}
-                  className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-[#9E1B22] hover:text-[#9E1B22]"
+                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium hover:border-[#9E1B22]"
                 >
-                  + Ator: {a.name}
+                  + {a.name}
                 </button>
               ))}
-              {C4_SUGGESTIONS.map((c4) => (
+              {['Interface Web', 'API / Controlador', 'Banco de Dados'].map((name) => (
                 <button
-                  key={c4.name}
+                  key={name}
                   type="button"
-                  onClick={() => addParticipant(c4.name, c4.kind)}
-                  className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-[#9E1B22] hover:text-[#9E1B22]"
+                  onClick={() =>
+                    addParticipant(
+                      name,
+                      name.includes('Interface')
+                        ? 'boundary'
+                        : name.includes('Banco')
+                        ? 'database'
+                        : 'control',
+                    )
+                  }
+                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium hover:border-[#9E1B22]"
                 >
-                  + {c4.name}
+                  + {name}
                 </button>
               ))}
-              {classes.slice(0, 4).map((cl) => (
+              {classes.slice(0, 2).map((c) => (
                 <button
-                  key={cl.id}
+                  key={c.id}
                   type="button"
-                  onClick={() => addParticipant(cl.name, 'entity')}
-                  className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-[#9E1B22] hover:text-[#9E1B22]"
+                  onClick={() => addParticipant(c.name, 'entity')}
+                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium hover:border-[#9E1B22]"
                 >
-                  + Classe: {cl.name}
+                  + {c.name}
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex gap-2">
               <input
                 type="text"
                 value={pName}
                 onChange={(e) => setPName(e.target.value)}
-                placeholder="Nome do participante"
-                className="col-span-2 rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                placeholder="Outro participante..."
+                className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
               />
               <select
                 value={pKind}
                 onChange={(e) => setPKind(e.target.value as SequenceParticipantKind)}
-                className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
               >
                 <option value="actor">Ator</option>
                 <option value="boundary">Interface</option>
-                <option value="control">API / Controlador</option>
-                <option value="entity">Classe / Entidade</option>
-                <option value="database">Banco de Dados</option>
+                <option value="control">API</option>
+                <option value="entity">Classe</option>
+                <option value="database">Banco</option>
               </select>
+              <button
+                type="button"
+                onClick={() => addParticipant()}
+                className="rounded bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                +
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => addParticipant()}
-              className="w-full inline-flex items-center justify-center gap-1 rounded bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-            >
-              <Plus className="h-3.5 w-3.5" /> Adicionar Participante
-            </button>
 
             {data.participants.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {data.participants.map((p) => (
                   <span
                     key={p.id}
-                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold"
+                    className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-semibold"
                   >
                     {p.name}
                     <button
                       type="button"
-                      onClick={() => removeParticipant(p.id)}
+                      onClick={() =>
+                        onChange({
+                          ...data,
+                          participants: data.participants.filter((item) => item.id !== p.id),
+                          messages: data.messages.filter(
+                            (m) => m.fromId !== p.id && m.toId !== p.id,
+                          ),
+                        })
+                      }
                       className="text-slate-400 hover:text-red-600"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -244,19 +247,20 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
             )}
           </div>
 
-          {/* Mensagens */}
+          {/* 2. Mensagens */}
           {data.participants.length >= 2 && (
-            <div className="border-t border-slate-200 pt-3.5 space-y-2">
-              <h3 className="text-xs font-bold text-slate-900">
-                2. Quais mensagens são trocadas em sequência?
-              </h3>
+            <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
+              <label className="block text-xs font-bold text-[#0F172A]">
+                2. Mensagens na ordem em que acontecem:
+              </label>
+
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={fromId}
                   onChange={(e) => setFromId(e.target.value)}
-                  className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                 >
-                  <option value="">Remetente</option>
+                  <option value="">Quem envia?</option>
                   {data.participants.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -266,9 +270,9 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                 <select
                   value={toId}
                   onChange={(e) => setToId(e.target.value)}
-                  className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                 >
-                  <option value="">Destinatário</option>
+                  <option value="">Quem recebe?</option>
                   {data.participants.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -277,51 +281,42 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                 </select>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="flex gap-2">
                 <input
                   type="text"
                   value={msgLabel}
                   onChange={(e) => setMsgLabel(e.target.value)}
-                  placeholder="Operação ou mensagem"
-                  className="col-span-2 rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addMessage())}
+                  placeholder="O que é enviado? (Ex.: enviarDados)"
+                  className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
                 />
                 <select
                   value={msgType}
                   onChange={(e) => setMsgType(e.target.value as SequenceMessageType)}
-                  className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                 >
-                  <option value="sync">Síncrona (→)</option>
-                  <option value="return">Retorno (--&gt;)</option>
-                  <option value="async">Assíncrona</option>
+                  <option value="sync">Chamada</option>
+                  <option value="return">Retorno</option>
                 </select>
+                <button
+                  type="button"
+                  onClick={addMessage}
+                  disabled={!fromId || !toId || !msgLabel.trim()}
+                  className="rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
               </div>
 
-              <input
-                type="text"
-                value={msgCondition}
-                onChange={(e) => setMsgCondition(e.target.value)}
-                placeholder="Condição opcional (ex.: dados válidos)"
-                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-              />
-
-              <button
-                type="button"
-                onClick={addMessage}
-                disabled={!fromId || !toId || !msgLabel.trim()}
-                className="w-full inline-flex items-center justify-center gap-1 rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218] disabled:opacity-50"
-              >
-                <Plus className="h-3.5 w-3.5" /> Adicionar Mensagem
-              </button>
-
               {data.messages.length > 0 && (
-                <ul className="space-y-1 max-h-48 overflow-y-auto pr-1">
+                <ul className="space-y-1 max-h-44 overflow-y-auto">
                   {data.messages.map((m, idx) => {
                     const fromName = data.participants.find((p) => p.id === m.fromId)?.name ?? '?';
                     const toName = data.participants.find((p) => p.id === m.toId)?.name ?? '?';
                     return (
                       <li
                         key={m.id}
-                        className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px]"
+                        className="flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px]"
                       >
                         <span className="truncate">
                           <strong className="font-mono text-[#9E1B22]">{idx + 1}.</strong>{' '}
@@ -370,16 +365,16 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
           <button
             type="button"
             onClick={onPrev}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> LAB 03
+            <ArrowLeft className="h-3.5 w-3.5" /> Classes
           </button>
           <button
             type="button"
             onClick={onNext}
             className="inline-flex items-center gap-1.5 rounded bg-[#9E1B22] px-4 py-2 text-xs font-bold text-white hover:bg-[#7E1218]"
           >
-            Ir para Relatório PDF e Entrega <ArrowRight className="h-3.5 w-3.5" />
+            Gerar Relatório PDF <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
@@ -388,7 +383,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
       <div className="lg:col-span-7">
         <DiagramViewport
           title="Diagrama de Sequência"
-          subtitle={`Funcionalidade: ${featureName || 'Não definida'}`}
+          subtitle={featureName || 'Comunicação entre componentes'}
           issues={issues}
         >
           <SequenceSvg data={{ ...data, featureName }} />

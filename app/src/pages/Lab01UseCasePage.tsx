@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Pencil, Plus, Trash2, Check, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { FeedbackBanner, PedagogicalBox } from '../components/PedagogicalBox';
 import { UseCaseSvg } from '../diagrams/UseCaseSvg';
@@ -21,7 +21,7 @@ interface Lab01UseCasePageProps {
   onNext: () => void;
 }
 
-const ACTOR_SUGGESTIONS = ['Professor', 'Aluno', 'Cliente', 'Funcionário', 'Administrador'];
+const ACTOR_SUGGESTIONS = ['Usuário', 'Cliente', 'Professor', 'Aluno', 'Administrador'];
 
 export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   projectName,
@@ -33,43 +33,47 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   onNext,
 }) => {
   const [actorName, setActorName] = useState('');
-  const [editingActorId, setEditingActorId] = useState<string | null>(null);
-  const [editingActorName, setEditingActorName] = useState('');
-
   const [ucName, setUcName] = useState('');
   const [selectedActors, setSelectedActors] = useState<string[]>([]);
   const [selectedReqId, setSelectedReqId] = useState('');
-  const [editingUcId, setEditingUcId] = useState<string | null>(null);
-  const [editingUcName, setEditingUcName] = useState('');
 
+  const [showRelations, setShowRelations] = useState(data.relationships.length > 0);
   const [relType, setRelType] = useState<UseCaseRelationType>('include');
   const [relSourceId, setRelSourceId] = useState('');
   const [relTargetId, setRelTargetId] = useState('');
 
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  const loadExample = () => {
+    const a1 = createId('act');
+    const a2 = createId('act');
+    const u1 = createId('uc');
+    const u2 = createId('uc');
+    const u3 = createId('uc');
+    onChange({
+      actors: [
+        { id: a1, name: 'Professor' },
+        { id: a2, name: 'Administrador' },
+      ],
+      useCases: [
+        { id: u1, name: 'Registrar frequência', actorIds: [a1] },
+        { id: u2, name: 'Lançar notas', actorIds: [a1] },
+        { id: u3, name: 'Gerenciar usuários', actorIds: [a2] },
+      ],
+      relationships: [],
+    });
+    setFeedback('Exemplo carregado! Você pode editar ou remover os itens para adaptar ao seu projeto.');
+  };
+
   const addActor = (nameToUse?: string) => {
     const clean = (nameToUse ?? actorName).trim();
     if (!clean) return;
-    if (data.actors.some((a) => a.name.toLowerCase() === clean.toLowerCase())) {
-      setFeedback(`O ator "${clean}" já está cadastrado.`);
-      return;
-    }
+    if (data.actors.some((a) => a.name.toLowerCase() === clean.toLowerCase())) return;
     const newActor = { id: createId('act'), name: clean };
     onChange({ ...data, actors: [...data.actors, newActor] });
     if (!nameToUse) setActorName('');
-    setFeedback(
-      `Ator "${clean}": representa uma pessoa, organização ou sistema externo que interage com o seu software.`,
-    );
-  };
-
-  const saveEditActor = (id: string) => {
-    if (!editingActorName.trim()) return;
-    onChange({
-      ...data,
-      actors: data.actors.map((a) => (a.id === id ? { ...a, name: editingActorName.trim() } : a)),
-    });
-    setEditingActorId(null);
+    setSelectedActors((prev) => [...prev, newActor.id]);
+    setFeedback(`Ator "${clean}": pessoa ou sistema externo que interage com o seu software.`);
   };
 
   const removeActor = (id: string) => {
@@ -92,95 +96,76 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   const addUseCase = () => {
     const clean = ucName.trim();
     if (!clean) return;
-    const newUc = {
-      id: createId('uc'),
-      name: clean,
-      actorIds: selectedActors,
-      requirementId: selectedReqId || undefined,
-    };
-    onChange({ ...data, useCases: [...data.useCases, newUc] });
+    const actorsToLink =
+      selectedActors.length > 0 ? selectedActors : data.actors.slice(0, 1).map((a) => a.id);
+    onChange({
+      ...data,
+      useCases: [
+        ...data.useCases,
+        {
+          id: createId('uc'),
+          name: clean,
+          actorIds: actorsToLink,
+          requirementId: selectedReqId || undefined,
+        },
+      ],
+    });
     setUcName('');
     setSelectedReqId('');
-    setFeedback(
-      `Caso de uso "${clean}": representa uma funcionalidade ou objetivo que o sistema entrega para os atores associados.`,
-    );
-  };
-
-  const saveEditUc = (id: string) => {
-    if (!editingUcName.trim()) return;
-    onChange({
-      ...data,
-      useCases: data.useCases.map((u) => (u.id === id ? { ...u, name: editingUcName.trim() } : u)),
-    });
-    setEditingUcId(null);
-  };
-
-  const removeUseCase = (id: string) => {
-    onChange({
-      ...data,
-      useCases: data.useCases.filter((u) => u.id !== id),
-      relationships: data.relationships.filter((r) => r.sourceId !== id && r.targetId !== id),
-    });
+    setFeedback(`Caso de uso "${clean}": funcionalidade do sistema ligada aos atores selecionados.`);
   };
 
   const addRelationship = () => {
     if (!relSourceId || !relTargetId || relSourceId === relTargetId) return;
-    const newRel = {
-      id: createId('ucrel'),
-      type: relType,
-      sourceId: relSourceId,
-      targetId: relTargetId,
-    };
-    onChange({ ...data, relationships: [...data.relationships, newRel] });
+    onChange({
+      ...data,
+      relationships: [
+        ...data.relationships,
+        { id: createId('ucrel'), type: relType, sourceId: relSourceId, targetId: relTargetId },
+      ],
+    });
     setRelSourceId('');
     setRelTargetId('');
-
-    if (relType === 'include') {
-      setFeedback(
-        'Relacionamento «include»: indica que o caso de uso de origem sempre executa o caso de uso incluído como parte obrigatória do seu comportamento.',
-      );
-    } else if (relType === 'extend') {
-      setFeedback(
-        'Relacionamento «extend»: indica um comportamento adicional opcional que ocorre apenas em determinadas condições.',
-      );
-    } else {
-      setFeedback(
-        'Generalização de ator: o ator especializado herda todas as interações e casos de uso do ator geral.',
-      );
-    }
   };
 
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
-      {/* LADO ESQUERDO — CONSTRUTOR GUIADO */}
-      <div className="lg:col-span-5 space-y-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-          <div className="flex items-center justify-between">
+      {/* LADO ESQUERDO — PERGUNTAS SIMPLES */}
+      <div className="lg:col-span-5 space-y-3.5">
+        <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[#0F172A]">
-              LAB 01 — Quem usa o sistema e o que ele faz?
+              1. Diagrama de Casos de Uso
             </h2>
+            <button
+              type="button"
+              onClick={loadExample}
+              className="text-[11px] font-semibold text-[#9E1B22] hover:underline"
+            >
+              Carregar exemplo
+            </button>
           </div>
 
           <PedagogicalBox
-            title="O que vamos modelar agora"
-            explanation="O Diagrama de Casos de Uso mostra quem interage com o sistema (atores) e quais funcionalidades principais o sistema oferece (casos de uso), dentro da fronteira do software."
-            example="Professor registra frequência e lança notas; Administrador cadastra professores e gerencia usuários."
+            title="O que é este diagrama?"
+            explanation="Mostra quem usa o sistema (atores) e o que cada pessoa pode fazer nele (funcionalidades dentro da caixa do sistema)."
+            example="Professor → Registrar frequência e Lançar notas; Administrador → Gerenciar usuários."
           />
 
           <FeedbackBanner message={feedback} />
 
-          {/* Pergunta 1: Atores */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-900">
-              1. Quem utilizará seu sistema? (Atores)
-            </h3>
-            <div className="flex flex-wrap gap-1.5">
+          {/* PASSO 1: ATORES */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-[#0F172A]">
+              Quem vai usar o sistema?
+            </label>
+            <div className="flex flex-wrap gap-1">
               {ACTOR_SUGGESTIONS.map((sug) => (
                 <button
                   key={sug}
                   type="button"
                   onClick={() => addActor(sug)}
-                  className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-[#9E1B22] hover:text-[#9E1B22]"
+                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#334155] hover:border-[#9E1B22] hover:text-[#9E1B22]"
                 >
                   + {sug}
                 </button>
@@ -192,8 +177,8 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                 value={actorName}
                 onChange={(e) => setActorName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addActor())}
-                placeholder="Nome do ator (ex.: Bibliotecário)"
-                className="flex-1 rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+                placeholder="Digite outro usuário (ex.: Empresa)"
+                className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
               />
               <button
                 type="button"
@@ -205,114 +190,81 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
             </div>
 
             {data.actors.length > 0 && (
-              <ul className="space-y-1">
+              <div className="flex flex-wrap gap-1.5 pt-1">
                 {data.actors.map((actor) => (
-                  <li
+                  <span
                     key={actor.id}
-                    className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                    className="inline-flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs font-semibold text-[#0F172A]"
                   >
-                    {editingActorId === actor.id ? (
-                      <div className="flex flex-1 items-center gap-1.5 mr-2">
-                        <input
-                          type="text"
-                          value={editingActorName}
-                          onChange={(e) => setEditingActorName(e.target.value)}
-                          className="flex-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => saveEditActor(actor.id)}
-                          className="text-emerald-700 p-0.5"
-                          aria-label="Salvar ator"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingActorId(null)}
-                          className="text-slate-500 p-0.5"
-                          aria-label="Cancelar edição"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="font-semibold text-slate-800">{actor.name}</span>
-                    )}
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingActorId(actor.id);
-                          setEditingActorName(actor.name);
-                        }}
-                        className="text-slate-400 hover:text-slate-700 p-1"
-                        aria-label={`Editar ${actor.name}`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeActor(actor.id)}
-                        className="text-slate-400 hover:text-red-600 p-1"
-                        aria-label={`Remover ${actor.name}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </li>
+                    {actor.name}
+                    <button
+                      type="button"
+                      onClick={() => removeActor(actor.id)}
+                      className="text-slate-400 hover:text-red-600"
+                      aria-label={`Remover ${actor.name}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </span>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
 
-          {/* Pergunta 2: Casos de Uso */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-900">
-              2. O que cada usuário poderá fazer? (Funcionalidades / Casos de Uso)
-            </h3>
-            <input
-              type="text"
-              value={ucName}
-              onChange={(e) => setUcName(e.target.value)}
-              placeholder="Ex.: Registrar frequência"
-              className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
-            />
+          {/* PASSO 2: FUNCIONALIDADES */}
+          <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2">
+            <label className="block text-xs font-bold text-[#0F172A]">
+              O que cada usuário poderá fazer?
+            </label>
 
             {data.actors.length > 0 && (
-              <div>
-                <span className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Quais atores executam esta funcionalidade?
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {data.actors.map((actor) => {
-                    const checked = selectedActors.includes(actor.id);
-                    return (
-                      <button
-                        key={actor.id}
-                        type="button"
-                        onClick={() => toggleActorSelection(actor.id)}
-                        className={`rounded border px-2.5 py-1 text-[11px] font-semibold transition ${
-                          checked
-                            ? 'border-[#9E1B22] bg-[#FEF2F2] text-[#9E1B22]'
-                            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {actor.name}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="flex flex-wrap gap-1.5">
+                {data.actors.map((actor) => {
+                  const active = selectedActors.includes(actor.id);
+                  return (
+                    <button
+                      key={actor.id}
+                      type="button"
+                      onClick={() => toggleActorSelection(actor.id)}
+                      className={`rounded border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        active
+                          ? 'border-[#9E1B22] bg-[#FEF2F2] text-[#9E1B22]'
+                          : 'border-[#CBD5E1] bg-white text-[#475569]'
+                      }`}
+                    >
+                      {active ? '✓ ' : ''}
+                      {actor.name}
+                    </button>
+                  );
+                })}
               </div>
             )}
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={ucName}
+                onChange={(e) => setUcName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUseCase())}
+                placeholder="Ex.: Cadastrar vaga, Consultar alunos..."
+                className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={addUseCase}
+                className="inline-flex items-center gap-1 rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218]"
+              >
+                <Plus className="h-3.5 w-3.5" /> Incluir
+              </button>
+            </div>
 
             {requirements.length > 0 && (
               <select
                 value={selectedReqId}
                 onChange={(e) => setSelectedReqId(e.target.value)}
-                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px]"
               >
-                <option value="">Vincular a Requisito / História de Usuário (opcional)</option>
+                <option value="">Vincular a requisito (opcional)</option>
                 {requirements.map((r) => (
                   <option key={r.id} value={r.id}>
                     [{r.code}] {r.title}
@@ -321,176 +273,112 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
               </select>
             )}
 
-            <button
-              type="button"
-              onClick={addUseCase}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded bg-[#9E1B22] px-3 py-2 text-xs font-semibold text-white hover:bg-[#7E1218]"
-            >
-              <Plus className="h-3.5 w-3.5" /> Adicionar Caso de Uso
-            </button>
-
             {data.useCases.length > 0 && (
-              <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              <ul className="space-y-1 max-h-44 overflow-y-auto pt-1">
                 {data.useCases.map((uc) => (
                   <li
                     key={uc.id}
-                    className="rounded border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
+                    className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      {editingUcId === uc.id ? (
-                        <div className="flex flex-1 items-center gap-1">
-                          <input
-                            type="text"
-                            value={editingUcName}
-                            onChange={(e) => setEditingUcName(e.target.value)}
-                            className="flex-1 rounded border border-slate-300 bg-white px-2 py-0.5 text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => saveEditUc(uc.id)}
-                            className="text-emerald-700 p-0.5"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="font-semibold text-slate-900">{uc.name}</span>
-                      )}
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingUcId(uc.id);
-                            setEditingUcName(uc.name);
-                          }}
-                          className="text-slate-400 hover:text-slate-700 p-0.5"
-                          aria-label={`Editar ${uc.name}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeUseCase(uc.id)}
-                          className="text-slate-400 hover:text-red-600 p-0.5"
-                          aria-label={`Remover ${uc.name}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                    <div className="min-w-0">
+                      <span className="font-semibold text-[#0F172A]">{uc.name}</span>
+                      <span className="ml-2 text-[11px] text-[#64748B]">
+                        (
+                        {uc.actorIds
+                          .map((aid) => data.actors.find((a) => a.id === aid)?.name)
+                          .filter(Boolean)
+                          .join(', ') || 'sem ator'}
+                        )
+                      </span>
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-600">
-                      Atores:{' '}
-                      {uc.actorIds.length > 0
-                        ? uc.actorIds
-                            .map((aid) => data.actors.find((a) => a.id === aid)?.name)
-                            .filter(Boolean)
-                            .join(', ')
-                        : 'Nenhum associado'}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...data,
+                          useCases: data.useCases.filter((u) => u.id !== uc.id),
+                          relationships: data.relationships.filter(
+                            (r) => r.sourceId !== uc.id && r.targetId !== uc.id,
+                          ),
+                        })
+                      }
+                      className="text-slate-400 hover:text-red-600 p-0.5 shrink-0"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </li>
                 ))}
               </ul>
             )}
           </div>
 
-          {/* Pergunta 3: Relacionamentos (Opcional) */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-900">
-              3. Relacionamentos (Use apenas se fizer sentido no projeto)
-            </h3>
-            <select
-              value={relType}
-              onChange={(e) => {
-                setRelType(e.target.value as UseCaseRelationType);
-                setRelSourceId('');
-                setRelTargetId('');
-              }}
-              className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
-            >
-              <option value="include">
-                Include — Uma funcionalidade sempre executa outra obrigatoriamente?
-              </option>
-              <option value="extend">
-                Extend — Existe um comportamento adicional apenas sob condição?
-              </option>
-              <option value="generalization">
-                Generalização — Um ator especializado herda ações de outro ator?
-              </option>
-            </select>
-
-            <div className="grid grid-cols-2 gap-2">
-              <select
-                value={relSourceId}
-                onChange={(e) => setRelSourceId(e.target.value)}
-                className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
-              >
-                <option value="">
-                  {relType === 'generalization' ? 'Ator especializado' : 'Caso de uso origem'}
-                </option>
-                {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={relTargetId}
-                onChange={(e) => setRelTargetId(e.target.value)}
-                className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
-              >
-                <option value="">
-                  {relType === 'generalization' ? 'Ator geral' : 'Caso de uso destino'}
-                </option>
-                {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+          {/* RELACIONAMENTOS OPCIONAIS (RECOLHÍVEL) */}
+          <div className="border-t border-[#E2E8F0] pt-3">
             <button
               type="button"
-              onClick={addRelationship}
-              disabled={!relSourceId || !relTargetId || relSourceId === relTargetId}
-              className="w-full inline-flex items-center justify-center gap-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              onClick={() => setShowRelations((v) => !v)}
+              className="flex w-full items-center justify-between text-xs font-semibold text-[#334155] hover:text-[#0F172A]"
             >
-              <Plus className="h-3.5 w-3.5" /> Adicionar Relacionamento
+              <span>Relacionamentos entre casos de uso (opcional)</span>
+              {showRelations ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )}
             </button>
 
-            {data.relationships.length > 0 && (
-              <ul className="space-y-1">
-                {data.relationships.map((rel) => {
-                  const list = rel.type === 'generalization' ? data.actors : data.useCases;
-                  const src = list.find((i) => i.id === rel.sourceId)?.name ?? '?';
-                  const tgt = list.find((i) => i.id === rel.targetId)?.name ?? '?';
-                  return (
-                    <li
-                      key={rel.id}
-                      className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px]"
-                    >
-                      <span>
-                        <strong>{src}</strong> →{' '}
-                        <span className="font-mono text-[#9E1B22]">«{rel.type}»</span> →{' '}
-                        <strong>{tgt}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChange({
-                            ...data,
-                            relationships: data.relationships.filter((r) => r.id !== rel.id),
-                          })
-                        }
-                        className="text-slate-400 hover:text-red-600 p-0.5"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+            {showRelations && (
+              <div className="mt-2.5 space-y-2">
+                <select
+                  value={relType}
+                  onChange={(e) => {
+                    setRelType(e.target.value as UseCaseRelationType);
+                    setRelSourceId('');
+                    setRelTargetId('');
+                  }}
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                >
+                  <option value="include">Include — sempre executa outra funcionalidade</option>
+                  <option value="extend">Extend — comportamento extra opcional sob condição</option>
+                  <option value="generalization">Generalização — ator herda ações de outro</option>
+                </select>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={relSourceId}
+                    onChange={(e) => setRelSourceId(e.target.value)}
+                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                  >
+                    <option value="">Origem...</option>
+                    {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={relTargetId}
+                    onChange={(e) => setRelTargetId(e.target.value)}
+                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                  >
+                    <option value="">Destino...</option>
+                    {(relType === 'generalization' ? data.actors : data.useCases).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={addRelationship}
+                  disabled={!relSourceId || !relTargetId || relSourceId === relTargetId}
+                  className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 text-xs font-semibold text-[#334155] hover:bg-slate-50 disabled:opacity-50"
+                >
+                  + Conectar
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -499,7 +387,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
           <button
             type="button"
             onClick={onPrev}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Identificação
           </button>
@@ -508,16 +396,16 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
             onClick={onNext}
             className="inline-flex items-center gap-1.5 rounded bg-[#9E1B22] px-4 py-2 text-xs font-bold text-white hover:bg-[#7E1218]"
           >
-            Avançar para LAB 02 <ArrowRight className="h-3.5 w-3.5" />
+            Próximo: Atividades <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* LADO DIREITO — DIAGRAMA EM TEMPO REAL */}
+      {/* LADO DIREITO — DIAGRAMA EM DESTAQUE */}
       <div className="lg:col-span-7">
         <DiagramViewport
           title="Diagrama de Casos de Uso"
-          subtitle={`Fronteira do sistema: ${projectName || 'Projeto'}`}
+          subtitle={projectName || 'Sistema do Projeto'}
           issues={issues}
         >
           <UseCaseSvg projectName={projectName} data={data} />

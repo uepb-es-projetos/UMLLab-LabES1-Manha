@@ -23,13 +23,35 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
   onPrev,
   onNext,
 }) => {
+  const [stepMode, setStepMode] = useState<'action' | 'decision'>('action');
   const [actionText, setActionText] = useState('');
   const [decCondition, setDecCondition] = useState('');
-  const [decTrueLabel, setDecTrueLabel] = useState('Sim / Válido');
   const [decTrueAction, setDecTrueAction] = useState('');
-  const [decFalseLabel, setDecFalseLabel] = useState('Não / Inválido');
   const [decFalseAction, setDecFalseAction] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const loadExample = () => {
+    onChange({
+      selectedUseCaseId: useCases[0]?.id ?? '',
+      featureName: useCases[0]?.name || 'Registrar frequência',
+      startTrigger: 'Professor abre a lista de chamada',
+      steps: [
+        { id: createId('act'), kind: 'action', label: 'Selecionar turma e aluno' },
+        { id: createId('act'), kind: 'action', label: 'Informar presença ou falta' },
+        {
+          id: createId('dec'),
+          kind: 'decision',
+          label: 'Dados válidos?',
+          trueBranchLabel: 'Sim',
+          trueAction: 'Salvar frequência no sistema',
+          falseBranchLabel: 'Não',
+          falseAction: 'Exibir erro e pedir correção',
+        },
+      ],
+      endOutcome: 'Confirmação exibida ao professor',
+    });
+    setFeedback('Exemplo carregado! Veja no diagrama ao lado como os passos e a decisão aparecem.');
+  };
 
   const handleSelectUseCase = (ucId: string) => {
     const found = useCases.find((u) => u.id === ucId);
@@ -51,9 +73,7 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
       ],
     });
     setActionText('');
-    setFeedback(
-      'Ação adicionada: representa um passo concreto executado pelo usuário ou pelo sistema durante a funcionalidade.',
-    );
+    setFeedback('Passo adicionado ao fluxo entre Início e Fim.');
   };
 
   const addDecision = () => {
@@ -66,9 +86,9 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
           id: createId('decstep'),
           kind: 'decision',
           label: decCondition.trim(),
-          trueBranchLabel: decTrueLabel.trim() || 'Sim',
+          trueBranchLabel: 'Sim',
           trueAction: decTrueAction.trim(),
-          falseBranchLabel: decFalseLabel.trim() || 'Não',
+          falseBranchLabel: 'Não',
           falseAction: decFalseAction.trim(),
         },
       ],
@@ -76,9 +96,7 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
     setDecCondition('');
     setDecTrueAction('');
     setDecFalseAction('');
-    setFeedback(
-      'Uma decisão representa um ponto em que o fluxo pode seguir caminhos diferentes, dependendo de uma condição.',
-    );
+    setFeedback('Decisão (losango): divide o fluxo em dois caminhos conforme a resposta Sim ou Não.');
   };
 
   const moveStep = (index: number, dir: -1 | 1) => {
@@ -90,41 +108,44 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
     onChange({ ...data, steps: copy });
   };
 
-  const removeStep = (id: string) => {
-    onChange({ ...data, steps: data.steps.filter((s) => s.id !== id) });
-  };
-
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
-      {/* LADO ESQUERDO */}
-      <div className="lg:col-span-5 space-y-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-          <div>
+      {/* LADO ESQUERDO — FLUXO SIMPLIFICADO */}
+      <div className="lg:col-span-5 space-y-3.5">
+        <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[#0F172A]">
-              LAB 02 — Passo a passo de uma funcionalidade
+              2. Diagrama de Atividades
             </h2>
+            <button
+              type="button"
+              onClick={loadExample}
+              className="text-[11px] font-semibold text-[#9E1B22] hover:underline"
+            >
+              Carregar exemplo
+            </button>
           </div>
 
           <PedagogicalBox
-            title="Como funciona o Diagrama de Atividades"
-            explanation="Ele descreve o fluxo de execução de uma funcionalidade do início ao fim, mostrando ações em sequência e desvios causados por decisões."
-            example="Registrar frequência: 1. Selecionar turma → 2. Selecionar aluno → 3. Informar frequência → 4. Dados válidos? Se sim, salvar; senão, informar erro."
+            title="O que é este diagrama?"
+            explanation="É o passo a passo de uma funcionalidade: começa no círculo preto, segue cada ação em ordem, verifica decisões (Se / Senão) e termina no círculo final."
+            example="1. Selecionar turma → 2. Informar frequência → Dados válidos? (Sim: salvar | Não: corrigir)."
           />
 
           <FeedbackBanner message={feedback} />
 
-          {/* Seleção da funcionalidade do LAB 01 */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2">
-            <label className="block text-xs font-bold text-slate-900">
-              1. Qual funcionalidade do LAB 01 você vai detalhar?
+          {/* Funcionalidade */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[#0F172A]">
+              Qual funcionalidade você vai detalhar?
             </label>
             {useCases.length > 0 && (
               <select
                 value={data.selectedUseCaseId}
                 onChange={(e) => handleSelectUseCase(e.target.value)}
-                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-semibold"
               >
-                <option value="">Selecionar caso de uso do LAB 01...</option>
+                <option value="">Escolher do LAB 01...</option>
                 {useCases.map((uc) => (
                   <option key={uc.id} value={uc.id}>
                     {uc.name}
@@ -136,107 +157,103 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
               type="text"
               value={data.featureName}
               onChange={(e) => onChange({ ...data, featureName: e.target.value })}
-              placeholder="Nome da funcionalidade (ex.: Registrar frequência)"
-              className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+              placeholder="Ou digite o nome da funcionalidade"
+              className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
             />
           </div>
 
-          {/* Adicionar Ação */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2">
-            <label className="block text-xs font-bold text-slate-900">
-              2. Qual é a primeira ação? E o que acontece depois?
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={actionText}
-                onChange={(e) => setActionText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addAction())}
-                placeholder="Ex.: Selecionar turma"
-                className="flex-1 rounded border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={addAction}
-                className="inline-flex items-center gap-1 rounded bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-              >
-                <Plus className="h-3.5 w-3.5" /> Ação
-              </button>
-            </div>
-          </div>
-
-          {/* Adicionar Decisão */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2">
-            <h3 className="text-xs font-bold text-slate-900">
-              3. Existe alguma decisão / verificação no fluxo?
-            </h3>
-            <input
-              type="text"
-              value={decCondition}
-              onChange={(e) => setDecCondition(e.target.value)}
-              placeholder="Qual condição precisa ser verificada? (Ex.: Dados são válidos?)"
-              className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-            />
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="text"
-                value={decTrueLabel}
-                onChange={(e) => setDecTrueLabel(e.target.value)}
-                placeholder="Rótulo verdadeiro"
-                className="rounded border border-slate-300 px-2 py-1.5 text-xs"
-              />
-              <input
-                type="text"
-                value={decTrueAction}
-                onChange={(e) => setDecTrueAction(e.target.value)}
-                placeholder="Se verdadeira: o que acontece?"
-                className="col-span-2 rounded border border-slate-300 px-2 py-1.5 text-xs"
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="text"
-                value={decFalseLabel}
-                onChange={(e) => setDecFalseLabel(e.target.value)}
-                placeholder="Rótulo falso"
-                className="rounded border border-slate-300 px-2 py-1.5 text-xs"
-              />
-              <input
-                type="text"
-                value={decFalseAction}
-                onChange={(e) => setDecFalseAction(e.target.value)}
-                placeholder="Se falsa: o que acontece?"
-                className="col-span-2 rounded border border-slate-300 px-2 py-1.5 text-xs"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={addDecision}
-              disabled={!decCondition.trim() || !decTrueAction.trim() || !decFalseAction.trim()}
-              className="w-full inline-flex items-center justify-center gap-1 rounded border border-[#9E1B22] bg-[#FEF2F2] px-3 py-1.5 text-xs font-semibold text-[#9E1B22] hover:bg-red-100 disabled:opacity-50"
-            >
-              <Plus className="h-3.5 w-3.5" /> Adicionar Decisão
-            </button>
-          </div>
-
-          {/* Lista de etapas criadas */}
-          {data.steps.length > 0 && (
-            <div className="border-t border-slate-200 pt-3.5 space-y-1.5">
-              <span className="block text-[11px] font-bold uppercase text-slate-600">
-                Fluxo Atual ({data.steps.length} etapas)
+          {/* Adicionar Passo ou Decisão */}
+          <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#0F172A]">
+                Adicionar ao passo a passo:
               </span>
-              <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setStepMode('action')}
+                  className={`rounded px-2.5 py-1 ${
+                    stepMode === 'action' ? 'bg-white text-[#9E1B22] shadow-sm' : 'text-[#64748B]'
+                  }`}
+                >
+                  Passo normal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStepMode('decision')}
+                  className={`rounded px-2.5 py-1 ${
+                    stepMode === 'decision' ? 'bg-white text-[#9E1B22] shadow-sm' : 'text-[#64748B]'
+                  }`}
+                >
+                  Decisão (Se / Senão)
+                </button>
+              </div>
+            </div>
+
+            {stepMode === 'action' ? (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={actionText}
+                  onChange={(e) => setActionText(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addAction())}
+                  placeholder="Ex.: Preencher dados do formulário"
+                  className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs focus:border-[#9E1B22] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={addAction}
+                  className="inline-flex items-center gap-1 rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218]"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Passo
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                <input
+                  type="text"
+                  value={decCondition}
+                  onChange={(e) => setDecCondition(e.target.value)}
+                  placeholder="Qual pergunta verificar? (Ex.: Dados válidos?)"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  value={decTrueAction}
+                  onChange={(e) => setDecTrueAction(e.target.value)}
+                  placeholder="Se SIM → o que acontece? (Ex.: Salvar no banco)"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  value={decFalseAction}
+                  onChange={(e) => setDecFalseAction(e.target.value)}
+                  placeholder="Se NÃO → o que acontece? (Ex.: Mostrar erro)"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={addDecision}
+                  disabled={!decCondition.trim() || !decTrueAction.trim() || !decFalseAction.trim()}
+                  className="w-full rounded bg-[#9E1B22] py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218] disabled:opacity-50"
+                >
+                  + Inserir Decisão no Fluxo
+                </button>
+              </div>
+            )}
+
+            {/* Lista visual do fluxo */}
+            {data.steps.length > 0 && (
+              <ul className="space-y-1 max-h-48 overflow-y-auto pt-1">
                 {data.steps.map((step, idx) => (
                   <li
                     key={step.id}
-                    className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
+                    className="flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
                   >
-                    <div className="min-w-0">
-                      <span className="font-mono font-bold text-[#9E1B22] mr-1.5">
-                        {idx + 1}.
-                      </span>
-                      <span className="font-semibold text-slate-900">
-                        {step.kind === 'decision' ? `Decisão: ${step.label}` : step.label}
+                    <div className="min-w-0 truncate">
+                      <span className="font-mono font-bold text-[#9E1B22] mr-1.5">{idx + 1}.</span>
+                      <span className="font-semibold text-[#0F172A]">
+                        {step.kind === 'decision' ? `Se (${step.label})` : step.label}
                       </span>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
@@ -245,7 +262,6 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
                         onClick={() => moveStep(idx, -1)}
                         disabled={idx === 0}
                         className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
-                        aria-label="Mover para cima"
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
                       </button>
@@ -254,15 +270,15 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
                         onClick={() => moveStep(idx, 1)}
                         disabled={idx === data.steps.length - 1}
                         className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
-                        aria-label="Mover para baixo"
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => removeStep(step.id)}
+                        onClick={() =>
+                          onChange({ ...data, steps: data.steps.filter((s) => s.id !== step.id) })
+                        }
                         className="p-1 text-slate-400 hover:text-red-600"
-                        aria-label="Remover etapa"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -270,20 +286,19 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
+            )}
+          </div>
 
-          {/* Encerramento */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-1.5">
-            <label className="block text-xs font-bold text-slate-900">
-              4. Como a funcionalidade termina? (Nó Final)
+          {/* Fim */}
+          <div className="border-t border-[#E2E8F0] pt-3 space-y-1">
+            <label className="block text-xs font-bold text-[#0F172A]">
+              Como a funcionalidade termina?
             </label>
             <input
               type="text"
               value={data.endOutcome}
               onChange={(e) => onChange({ ...data, endOutcome: e.target.value })}
-              placeholder="Ex.: Registro salvo e confirmação exibida"
-              className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+              className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
             />
           </div>
         </div>
@@ -292,16 +307,16 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
           <button
             type="button"
             onClick={onPrev}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> LAB 01
+            <ArrowLeft className="h-3.5 w-3.5" /> Casos de Uso
           </button>
           <button
             type="button"
             onClick={onNext}
             className="inline-flex items-center gap-1.5 rounded bg-[#9E1B22] px-4 py-2 text-xs font-bold text-white hover:bg-[#7E1218]"
           >
-            Avançar para LAB 03 <ArrowRight className="h-3.5 w-3.5" />
+            Próximo: Classes <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
@@ -310,7 +325,7 @@ export const Lab02ActivityPage: React.FC<Lab02ActivityPageProps> = ({
       <div className="lg:col-span-7">
         <DiagramViewport
           title="Diagrama de Atividades"
-          subtitle={`Fluxo da funcionalidade: ${data.featureName || 'Não selecionada'}`}
+          subtitle={data.featureName || 'Selecione uma funcionalidade'}
           issues={issues}
         >
           <ActivitySvg data={data} />

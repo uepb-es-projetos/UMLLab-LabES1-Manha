@@ -23,43 +23,28 @@ interface Lab03ClassPageProps {
 const CLASS_SUGGESTIONS = ['Aluno', 'Professor', 'Turma', 'Cliente', 'Produto', 'Pedido'];
 
 const ATTRIBUTE_TYPES: Array<{ value: SimpleAttributeType; label: string }> = [
-  { value: 'String', label: 'Texto (String) — nomes, descrições' },
-  { value: 'int', label: 'Número inteiro (int) — quantidades, códigos' },
-  { value: 'double', label: 'Número decimal (double) — preços, notas' },
-  { value: 'Date', label: 'Data/Hora (Date) — datas, prazos' },
-  { value: 'boolean', label: 'Lógico (boolean) — verdadeiro/falso' },
-  { value: 'List', label: 'Lista (List) — coleção de itens' },
+  { value: 'String', label: 'Texto' },
+  { value: 'int', label: 'Número inteiro' },
+  { value: 'double', label: 'Decimal' },
+  { value: 'Date', label: 'Data' },
+  { value: 'boolean', label: 'Sim / Não' },
+  { value: 'List', label: 'Lista' },
 ];
 
 const MULTIPLICITIES: Array<{ value: Multiplicity; label: string }> = [
-  { value: '1', label: '1 (exatamente um)' },
+  { value: '1', label: '1 (um)' },
   { value: '0..1', label: '0..1 (zero ou um)' },
-  { value: '0..*', label: '0..* (zero ou vários)' },
+  { value: '0..*', label: '0..* (vários)' },
   { value: '1..*', label: '1..* (um ou vários)' },
 ];
 
-const RELATION_GUIDE: Record<ClassRelationKind, { label: string; question: string }> = {
-  association: {
-    label: 'Associação — Um elemento se relaciona ou interage com outro',
-    question: 'Ex.: Professor ministra Turma.',
-  },
-  aggregation: {
-    label: 'Agregação — Um todo contém partes que existem de forma independente',
-    question: 'Ex.: Turma possui Alunos (se a turma acabar, os alunos continuam existindo).',
-  },
-  composition: {
-    label: 'Composição — Um todo é dono exclusivo das partes (ciclo de vida dependente)',
-    question: 'Ex.: Pedido contém ItensPedido (se o pedido for excluído, os itens deixam de existir).',
-  },
-  generalization: {
-    label: 'Generalização (Herança) — Um elemento é um tipo especializado de outro',
-    question: 'Ex.: Aluno e Professor são tipos especializados de Pessoa.',
-  },
-  dependency: {
-    label: 'Dependência — Um elemento utiliza outro temporariamente em uma operação',
-    question: 'Ex.: RelatorioService depende de Pedido para gerar resumo.',
-  },
-};
+const RELATION_OPTIONS: Array<{ value: ClassRelationKind; label: string }> = [
+  { value: 'association', label: 'Associação (se relaciona com)' },
+  { value: 'aggregation', label: 'Agregação (tem / agrupa)' },
+  { value: 'composition', label: 'Composição (é dono exclusivo de)' },
+  { value: 'generalization', label: 'Herança (é um tipo de)' },
+  { value: 'dependency', label: 'Dependência (usa temporariamente)' },
+];
 
 export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
   data,
@@ -73,12 +58,10 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
   const [attrName, setAttrName] = useState('');
   const [attrType, setAttrType] = useState<SimpleAttributeType>('String');
   const [methodName, setMethodName] = useState('');
-  const [methodReturn, setMethodReturn] = useState('void');
 
   const [relKind, setRelKind] = useState<ClassRelationKind>('association');
   const [relSourceId, setRelSourceId] = useState('');
   const [relTargetId, setRelTargetId] = useState('');
-  const [relLabel, setRelLabel] = useState('');
   const [srcMult, setSrcMult] = useState<Multiplicity>('1');
   const [tgtMult, setTgtMult] = useState<Multiplicity>('0..*');
 
@@ -86,31 +69,69 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
 
   const activeClassId =
     data.classes.find((c) => c.id === selectedClassId)?.id ?? data.classes[0]?.id ?? '';
+  const activeClass = data.classes.find((c) => c.id === activeClassId);
+
+  const loadExample = () => {
+    const cProf = createId('cls');
+    const cTurma = createId('cls');
+    const cAluno = createId('cls');
+    onChange({
+      classes: [
+        {
+          id: cProf,
+          name: 'Professor',
+          attributes: [{ id: createId('a'), name: 'nome', type: 'String', visibility: '-' }],
+          methods: [{ id: createId('m'), name: 'registrarFrequencia', returnType: 'void', visibility: '+' }],
+        },
+        {
+          id: cTurma,
+          name: 'Turma',
+          attributes: [{ id: createId('a'), name: 'codigo', type: 'String', visibility: '-' }],
+          methods: [{ id: createId('m'), name: 'listarAlunos', returnType: 'List', visibility: '+' }],
+        },
+        {
+          id: cAluno,
+          name: 'Aluno',
+          attributes: [
+            { id: createId('a'), name: 'nome', type: 'String', visibility: '-' },
+            { id: createId('a'), name: 'matricula', type: 'String', visibility: '-' },
+          ],
+          methods: [{ id: createId('m'), name: 'consultarNotas', returnType: 'void', visibility: '+' }],
+        },
+      ],
+      relationships: [
+        {
+          id: createId('r'),
+          kind: 'association',
+          sourceClassId: cProf,
+          targetClassId: cTurma,
+          label: 'ministra',
+          sourceMultiplicity: '1',
+          targetMultiplicity: '1..*',
+        },
+        {
+          id: createId('r'),
+          kind: 'aggregation',
+          sourceClassId: cTurma,
+          targetClassId: cAluno,
+          label: 'possui',
+          sourceMultiplicity: '1',
+          targetMultiplicity: '0..*',
+        },
+      ],
+    });
+    setSelectedClassId(cAluno);
+    setFeedback('Exemplo carregado! Clique nas classes para editar atributos, operações ou conexões.');
+  };
 
   const addClass = (nameOverride?: string) => {
     const clean = (nameOverride ?? className).trim();
     if (!clean) return;
-    const newClass = {
-      id: createId('cls'),
-      name: clean,
-      attributes: [],
-      methods: [],
-    };
+    const newClass = { id: createId('cls'), name: clean, attributes: [], methods: [] };
     onChange({ ...data, classes: [...data.classes, newClass] });
     setSelectedClassId(newClass.id);
     if (!nameOverride) setClassName('');
-    setFeedback(
-      `Classe "${clean}" criada: representa um conceito ou elemento do domínio do sistema, reunindo suas informações (atributos) e operações (métodos).`,
-    );
-  };
-
-  const removeClass = (id: string) => {
-    onChange({
-      classes: data.classes.filter((c) => c.id !== id),
-      relationships: data.relationships.filter(
-        (r) => r.sourceClassId !== id && r.targetClassId !== id,
-      ),
-    });
+    setFeedback(`Classe "${clean}": agrupa os dados (atributos) e ações (métodos) desse elemento.`);
   };
 
   const addAttribute = () => {
@@ -123,21 +144,13 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
               ...c,
               attributes: [
                 ...c.attributes,
-                {
-                  id: createId('attr'),
-                  name: attrName.trim(),
-                  type: attrType,
-                  visibility: '-',
-                },
+                { id: createId('attr'), name: attrName.trim(), type: attrType, visibility: '-' },
               ],
             }
           : c,
       ),
     });
     setAttrName('');
-    setFeedback(
-      `Atributo "${attrName.trim()}" adicionado: representa um dado que cada objeto desta classe armazena em memória (diferente de uma coluna de banco de dados).`,
-    );
   };
 
   const addMethod = () => {
@@ -153,7 +166,7 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                 {
                   id: createId('meth'),
                   name: methodName.trim().replace(/\(\)$/, ''),
-                  returnType: methodReturn.trim() || 'void',
+                  returnType: 'void',
                   visibility: '+',
                 },
               ],
@@ -162,9 +175,6 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
       ),
     });
     setMethodName('');
-    setFeedback(
-      `Operação "${methodName.trim()}" adicionada: define um comportamento que a classe sabe executar (diferente de atributos, que guardam dados).`,
-    );
   };
 
   const addRelationship = () => {
@@ -178,7 +188,6 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
           kind: relKind,
           sourceClassId: relSourceId,
           targetClassId: relTargetId,
-          label: relLabel.trim() || undefined,
           sourceMultiplicity:
             relKind === 'generalization' || relKind === 'dependency' ? '' : srcMult,
           targetMultiplicity:
@@ -186,45 +195,47 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
         },
       ],
     });
-    setRelLabel('');
-    setFeedback(
-      'A multiplicidade indica quantos elementos de uma classe podem estar relacionados aos elementos de outra classe.',
-    );
+    setFeedback('Multiplicidade define quantos itens de uma classe se ligam aos da outra.');
   };
-
-  const activeClass = data.classes.find((c) => c.id === activeClassId);
 
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
       {/* LADO ESQUERDO */}
-      <div className="lg:col-span-5 space-y-4">
-        <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
-          <div>
+      <div className="lg:col-span-5 space-y-3.5">
+        <div className="rounded border border-[#E2E8F0] bg-white p-4 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[#0F172A]">
-              LAB 03 — Estrutura, atributos, operações e relações
+              3. Diagrama de Classes
             </h2>
+            <button
+              type="button"
+              onClick={loadExample}
+              className="text-[11px] font-semibold text-[#9E1B22] hover:underline"
+            >
+              Carregar exemplo
+            </button>
           </div>
 
           <PedagogicalBox
-            title="Diagrama de Classes (Domínio do Sistema)"
-            explanation="Representa os principais elementos do sistema, suas informações (atributos), comportamentos (métodos) e como se relacionam. Atenção: não confunda com modelagem de tabelas de banco de dados (DER)."
-            example="Classe Aluno: atributos (- nome: String, - matricula: String) e método (+ calcularMedia(): double)."
+            title="O que é este diagrama?"
+            explanation="Mostra os principais elementos do sistema (classes), suas informações (atributos), o que eles fazem (métodos) e como se ligam. Não é um diagrama de tabelas de banco de dados."
+            example="Aluno tem nome e matrícula (atributos) e pode consultarNotas() (operação)."
           />
 
           <FeedbackBanner message={feedback} />
 
-          {/* Pergunta 1: Classes */}
-          <div className="border-t border-slate-200 pt-3.5 space-y-2">
-            <h3 className="text-xs font-bold text-slate-900">
-              1. Quais são os principais elementos do seu sistema? (Classes)
-            </h3>
-            <div className="flex flex-wrap gap-1.5">
+          {/* 1. Classes */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-[#0F172A]">
+              1. Quais são os principais elementos do sistema?
+            </label>
+            <div className="flex flex-wrap gap-1">
               {CLASS_SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => addClass(s)}
-                  className="rounded border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-[#9E1B22] hover:text-[#9E1B22]"
+                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#334155] hover:border-[#9E1B22] hover:text-[#9E1B22]"
                 >
                   + {s}
                 </button>
@@ -236,15 +247,15 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                 value={className}
                 onChange={(e) => setClassName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addClass())}
-                placeholder="Nome da classe (ex.: Frequencia)"
-                className="flex-1 rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                placeholder="Nome da classe (ex.: Vaga, Candidato)"
+                className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
               />
               <button
                 type="button"
                 onClick={() => addClass()}
                 className="inline-flex items-center gap-1 rounded bg-[#0F172A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
               >
-                <Plus className="h-3.5 w-3.5" /> Classe
+                <Plus className="h-3.5 w-3.5" /> Criar
               </button>
             </div>
 
@@ -256,7 +267,7 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                     className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold ${
                       c.id === activeClassId
                         ? 'border-[#9E1B22] bg-[#FEF2F2] text-[#9E1B22]'
-                        : 'border-slate-300 bg-white text-slate-700'
+                        : 'border-[#CBD5E1] bg-white text-[#334155]'
                     }`}
                   >
                     <button type="button" onClick={() => setSelectedClassId(c.id)}>
@@ -264,9 +275,15 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => removeClass(c.id)}
+                      onClick={() =>
+                        onChange({
+                          classes: data.classes.filter((item) => item.id !== c.id),
+                          relationships: data.relationships.filter(
+                            (r) => r.sourceClassId !== c.id && r.targetClassId !== c.id,
+                          ),
+                        })
+                      }
                       className="text-slate-400 hover:text-red-600"
-                      aria-label={`Remover classe ${c.name}`}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -276,171 +293,76 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
             )}
           </div>
 
-          {/* Perguntas 2 e 3: Atributos e Métodos da Classe Selecionada */}
+          {/* 2. Atributos e Operações da classe selecionada */}
           {activeClass && (
-            <div className="border-t border-slate-200 pt-3.5 space-y-3">
+            <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2.5">
               <div className="text-xs font-bold text-[#9E1B22]">
-                Editando classe: {activeClass.name}
+                Editando: {activeClass.name}
               </div>
 
-              {/* Atributos */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-900">
-                  2. Quais informações "{activeClass.name}" possui? (Atributos)
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={attrName}
-                    onChange={(e) => setAttrName(e.target.value)}
-                    placeholder="Ex.: nome, matricula"
-                    className="rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-                  />
-                  <select
-                    value={attrType}
-                    onChange={(e) => setAttrType(e.target.value as SimpleAttributeType)}
-                    className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
-                  >
-                    {ATTRIBUTE_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={attrName}
+                  onChange={(e) => setAttrName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addAttribute())}
+                  placeholder="Informação (ex.: nome, cpf)"
+                  className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
+                />
+                <select
+                  value={attrType}
+                  onChange={(e) => setAttrType(e.target.value as SimpleAttributeType)}
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+                >
+                  {ATTRIBUTE_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   onClick={addAttribute}
-                  className="w-full rounded border border-slate-300 bg-slate-50 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100"
                 >
-                  + Adicionar Atributo em {activeClass.name}
+                  + Dado
                 </button>
-                {activeClass.attributes.length > 0 && (
-                  <ul className="space-y-1">
-                    {activeClass.attributes.map((a) => (
-                      <li
-                        key={a.id}
-                        className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-mono"
-                      >
-                        <span>
-                          {a.visibility} {a.name}: {a.type}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChange({
-                              ...data,
-                              classes: data.classes.map((c) =>
-                                c.id === activeClass.id
-                                  ? {
-                                      ...c,
-                                      attributes: c.attributes.filter((item) => item.id !== a.id),
-                                    }
-                                  : c,
-                              ),
-                            })
-                          }
-                          className="text-slate-400 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
 
-              {/* Métodos */}
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-900">
-                  3. Quais operações "{activeClass.name}" pode realizar? (Métodos)
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  <input
-                    type="text"
-                    value={methodName}
-                    onChange={(e) => setMethodName(e.target.value)}
-                    placeholder="Ex.: registrar"
-                    className="col-span-2 rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={methodReturn}
-                    onChange={(e) => setMethodReturn(e.target.value)}
-                    placeholder="Retorno (void)"
-                    className="rounded border border-slate-300 px-2 py-1.5 text-xs font-mono"
-                  />
-                </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={methodName}
+                  onChange={(e) => setMethodName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addMethod())}
+                  placeholder="O que ela faz? (ex.: cadastrar, calcular)"
+                  className="flex-1 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-xs"
+                />
                 <button
                   type="button"
                   onClick={addMethod}
-                  className="w-full rounded border border-slate-300 bg-slate-50 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                  className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100"
                 >
-                  + Adicionar Operação em {activeClass.name}
+                  + Ação
                 </button>
-                {activeClass.methods.length > 0 && (
-                  <ul className="space-y-1">
-                    {activeClass.methods.map((m) => (
-                      <li
-                        key={m.id}
-                        className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-mono"
-                      >
-                        <span>
-                          {m.visibility} {m.name}(): {m.returnType}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChange({
-                              ...data,
-                              classes: data.classes.map((c) =>
-                                c.id === activeClass.id
-                                  ? {
-                                      ...c,
-                                      methods: c.methods.filter((item) => item.id !== m.id),
-                                    }
-                                  : c,
-                              ),
-                            })
-                          }
-                          className="text-slate-400 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
             </div>
           )}
 
-          {/* Perguntas 4 e 5: Relacionamentos e Multiplicidades */}
+          {/* 3. Relacionamentos */}
           {data.classes.length >= 2 && (
-            <div className="border-t border-slate-200 pt-3.5 space-y-2">
-              <h3 className="text-xs font-bold text-slate-900">
-                4 e 5. Como os elementos se relacionam e quantos participam?
-              </h3>
-              <select
-                value={relKind}
-                onChange={(e) => setRelKind(e.target.value as ClassRelationKind)}
-                className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
-              >
-                {(Object.keys(RELATION_GUIDE) as ClassRelationKind[]).map((k) => (
-                  <option key={k} value={k}>
-                    {RELATION_GUIDE[k].label}
-                  </option>
-                ))}
-              </select>
-              <p className="text-[11px] text-slate-600">{RELATION_GUIDE[relKind].question}</p>
+            <div className="border-t border-[#E2E8F0] pt-3.5 space-y-2">
+              <label className="block text-xs font-bold text-[#0F172A]">
+                2. Como as classes se conectam?
+              </label>
 
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={relSourceId}
                   onChange={(e) => setRelSourceId(e.target.value)}
-                  className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                 >
-                  <option value="">Classe origem</option>
+                  <option value="">Classe A...</option>
                   {data.classes.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -450,9 +372,9 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                 <select
                   value={relTargetId}
                   onChange={(e) => setRelTargetId(e.target.value)}
-                  className="rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
                 >
-                  <option value="">Classe destino</option>
+                  <option value="">Classe B...</option>
                   {data.classes.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -461,91 +383,53 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                 </select>
               </div>
 
+              <select
+                value={relKind}
+                onChange={(e) => setRelKind(e.target.value as ClassRelationKind)}
+                className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-xs"
+              >
+                {RELATION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+
               {relKind !== 'generalization' && relKind !== 'dependency' && (
                 <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <span className="block text-[10px] font-semibold text-slate-600 mb-0.5">
-                      Multiplicidade (Origem)
-                    </span>
-                    <select
-                      value={srcMult}
-                      onChange={(e) => setSrcMult(e.target.value as Multiplicity)}
-                      className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs"
-                    >
-                      {MULTIPLICITIES.map((m) => (
-                        <option key={m.value} value={m.value}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] font-semibold text-slate-600 mb-0.5">
-                      Multiplicidade (Destino)
-                    </span>
-                    <select
-                      value={tgtMult}
-                      onChange={(e) => setTgtMult(e.target.value as Multiplicity)}
-                      className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs"
-                    >
-                      {MULTIPLICITIES.map((m) => (
-                        <option key={m.value} value={m.value}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <select
+                    value={srcMult}
+                    onChange={(e) => setSrcMult(e.target.value as Multiplicity)}
+                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  >
+                    {MULTIPLICITIES.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        Lado A: {m.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={tgtMult}
+                    onChange={(e) => setTgtMult(e.target.value as Multiplicity)}
+                    className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-xs"
+                  >
+                    {MULTIPLICITIES.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        Lado B: {m.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               )}
-
-              <input
-                type="text"
-                value={relLabel}
-                onChange={(e) => setRelLabel(e.target.value)}
-                placeholder="Verbo do relacionamento (opcional, ex.: possui, matricula-se)"
-                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-              />
 
               <button
                 type="button"
                 onClick={addRelationship}
                 disabled={!relSourceId || !relTargetId || relSourceId === relTargetId}
-                className="w-full inline-flex items-center justify-center gap-1 rounded bg-[#9E1B22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218] disabled:opacity-50"
+                className="w-full rounded bg-[#9E1B22] py-1.5 text-xs font-semibold text-white hover:bg-[#7E1218] disabled:opacity-50"
               >
-                <Plus className="h-3.5 w-3.5" /> Conectar Classes
+                + Conectar Classes
               </button>
-
-              {data.relationships.length > 0 && (
-                <ul className="space-y-1">
-                  {data.relationships.map((rel) => {
-                    const s = data.classes.find((c) => c.id === rel.sourceClassId)?.name ?? '?';
-                    const t = data.classes.find((c) => c.id === rel.targetClassId)?.name ?? '?';
-                    return (
-                      <li
-                        key={rel.id}
-                        className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px]"
-                      >
-                        <span>
-                          <strong>{s}</strong> ({rel.sourceMultiplicity || '-'}) — {rel.kind} —{' '}
-                          <strong>{t}</strong> ({rel.targetMultiplicity || '-'})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChange({
-                              ...data,
-                              relationships: data.relationships.filter((r) => r.id !== rel.id),
-                            })
-                          }
-                          className="text-slate-400 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
             </div>
           )}
         </div>
@@ -554,16 +438,16 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
           <button
             type="button"
             onClick={onPrev}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> LAB 02
+            <ArrowLeft className="h-3.5 w-3.5" /> Atividades
           </button>
           <button
             type="button"
             onClick={onNext}
             className="inline-flex items-center gap-1.5 rounded bg-[#9E1B22] px-4 py-2 text-xs font-bold text-white hover:bg-[#7E1218]"
           >
-            Avançar para LAB 04 <ArrowRight className="h-3.5 w-3.5" />
+            Próximo: Sequência <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
@@ -572,7 +456,7 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
       <div className="lg:col-span-7">
         <DiagramViewport
           title="Diagrama de Classes"
-          subtitle="Modelo de domínio (classes, atributos, métodos e multiplicidades)"
+          subtitle="Estrutura do domínio do sistema"
           issues={issues}
         >
           <ClassSvg data={data} />
