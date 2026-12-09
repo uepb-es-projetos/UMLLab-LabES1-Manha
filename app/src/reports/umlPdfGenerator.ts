@@ -156,8 +156,38 @@ export async function generateUmlPdfReport(
   addParagraph(`Descrição do sistema: ${id.systemDescription || 'Não informada.'}`);
   addParagraph(`Problema que o sistema pretende resolver: ${id.problemStatement || 'Não informado.'}`);
 
+  // Plano de Implementação do MVP (Fevereiro)
+  addSectionTitle('2. Plano de Implementação do MVP (Entrega de Fevereiro)');
+  if (workspace.useCaseLab.useCases.length === 0) {
+    addParagraph('Nenhuma funcionalidade cadastrada para priorização.');
+  } else {
+    const priorityLabel = (p?: string) =>
+      p === 'complementary'
+        ? 'Complementar (se houver tempo)'
+        : p === 'future'
+        ? 'Futura (próxima etapa)'
+        : 'Essencial (fevereiro)';
+    autoTable(doc, {
+      startY: y,
+      margin: { left: marginX, right: marginX },
+      theme: 'striped',
+      styles: { fontSize: 8.3, cellPadding: 2 },
+      headStyles: { fillColor: [15, 23, 42], textColor: 255 },
+      head: [['Funcionalidade', 'Classificação MVP', 'Atores Associados']],
+      body: workspace.useCaseLab.useCases.map((uc) => [
+        uc.name,
+        priorityLabel(uc.priority),
+        uc.actorIds
+          .map((aid) => workspace.useCaseLab.actors.find((a) => a.id === aid)?.name)
+          .filter(Boolean)
+          .join(', ') || '—',
+      ]),
+    });
+    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 7;
+  }
+
   // Resultado das Verificações Estruturais
-  addSectionTitle('2. Resultado das Verificações Estruturais');
+  addSectionTitle('3. Resultado das Verificações Estruturais');
   if (issues.length === 0) {
     addParagraph(
       'Nenhuma inconsistência estrutural detectada automaticamente. Observação: a avaliação conceitual dos diagramas será realizada pela professora.',

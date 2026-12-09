@@ -5,6 +5,7 @@ import { ACTIVE_SHIFT, getTeamsForShift, type ClassTeamInfo } from './config/tea
 import { ProjectsDirectoryPage } from './pages/ProjectsDirectoryPage';
 import { IdentificationStep } from './pages/IdentificationStep';
 import { Lab01UseCasePage } from './pages/Lab01UseCasePage';
+import { PrioritizationPage } from './pages/PrioritizationPage';
 import { Lab03ClassPage } from './pages/Lab03ClassPage';
 import { Lab04SequencePage } from './pages/Lab04SequencePage';
 import { DeliveryPage } from './pages/DeliveryPage';
@@ -223,6 +224,26 @@ export function App() {
                 issues={allIssues.filter((i) => i.lab === 'lab-01')}
                 onChange={(useCaseLab) => setWorkspace((prev) => ({ ...prev, useCaseLab }))}
                 onPrev={() => goToStep('identification')}
+                onNext={() => goToStep('prioritization')}
+              />
+            )}
+
+            {workspace.currentStep === 'prioritization' && (
+              <PrioritizationPage
+                projectName={workspace.identification.projectName}
+                useCases={workspace.useCaseLab.useCases}
+                onChangePriority={(ucId, priority) =>
+                  setWorkspace((prev) => ({
+                    ...prev,
+                    useCaseLab: {
+                      ...prev.useCaseLab,
+                      useCases: prev.useCaseLab.useCases.map((u) =>
+                        u.id === ucId ? { ...u, priority } : u,
+                      ),
+                    },
+                  }))
+                }
+                onPrev={() => goToStep('lab-01')}
                 onNext={() => goToStep('lab-03')}
               />
             )}
@@ -232,7 +253,7 @@ export function App() {
                 data={workspace.classLab}
                 issues={allIssues.filter((i) => i.lab === 'lab-03')}
                 onChange={(classLab) => setWorkspace((prev) => ({ ...prev, classLab }))}
-                onPrev={() => goToStep('lab-01')}
+                onPrev={() => goToStep('prioritization')}
                 onNext={() => goToStep('lab-04')}
               />
             )}

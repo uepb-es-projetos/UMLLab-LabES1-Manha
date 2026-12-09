@@ -169,7 +169,12 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                     <option value="">Escolher de Casos de Uso...</option>
                     {useCases.map((uc) => (
                       <option key={uc.id} value={uc.name}>
-                        {uc.name}
+                        {uc.name}{' '}
+                        {(uc.priority ?? 'essential') === 'essential'
+                          ? '(Essencial)'
+                          : uc.priority === 'complementary'
+                          ? '(Complementar)'
+                          : '(Futura)'}
                       </option>
                     ))}
                   </select>

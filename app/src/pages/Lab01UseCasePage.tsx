@@ -457,7 +457,7 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
             onClick={onNext}
             className="inline-flex items-center gap-1.5 rounded bg-[#9E1B22] px-4 py-2 text-xs font-bold text-white hover:bg-[#7E1218]"
           >
-            Próximo: Classes <ArrowRight className="h-3.5 w-3.5" />
+            Próximo: Priorização MVP <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ export type ClassShift = 'MANHA' | 'NOITE';
 export type LabStepId =
   | 'identification'
   | 'lab-01'
+  | 'prioritization'
   | 'lab-02'
   | 'lab-03'
   | 'lab-04'
@@ -35,11 +36,14 @@ export interface UseCaseActor {
   roleDescription?: string;
 }
 
+export type FeaturePriority = 'essential' | 'complementary' | 'future';
+
 export interface UseCaseItem {
   id: string;
   name: string;
   actorIds: string[];
   requirementId?: string;
+  priority?: FeaturePriority;
 }
 
 export type UseCaseRelationType = 'include' | 'extend' | 'generalization';

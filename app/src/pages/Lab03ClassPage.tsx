@@ -490,7 +490,7 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
             onClick={onPrev}
             className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Casos de Uso
+            <ArrowLeft className="h-3.5 w-3.5" /> Priorização MVP
           </button>
           <button
             type="button"

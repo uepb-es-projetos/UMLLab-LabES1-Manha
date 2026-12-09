@@ -28,6 +28,7 @@ export const LAB_STEPS: Array<{
 }> = [
   { id: 'identification', code: '00', title: 'Identificação do Projeto', shortTitle: 'Identificação' },
   { id: 'lab-01', code: 'LAB 01', title: 'Diagrama de Casos de Uso', shortTitle: 'Casos de Uso' },
+  { id: 'prioritization', code: 'MVP', title: 'Priorização de Funcionalidades', shortTitle: 'Priorização MVP' },
   { id: 'lab-03', code: 'LAB 02', title: 'Diagrama de Classes', shortTitle: 'Classes' },
   { id: 'lab-04', code: 'LAB 03', title: 'Diagrama de Sequência', shortTitle: 'Sequência' },
   { id: 'delivery', code: 'FINAL', title: 'Relatório PDF e Entrega', shortTitle: 'Entrega PDF' },
