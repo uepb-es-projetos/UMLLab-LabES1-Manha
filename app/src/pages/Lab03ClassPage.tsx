@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { ClassSvg } from '../diagrams/ClassSvg';
 import { createId } from '../storage/labStorage';
@@ -62,6 +62,9 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
   const [relTargetId, setRelTargetId] = useState('');
   const [srcMult, setSrcMult] = useState<Multiplicity>('1');
   const [tgtMult, setTgtMult] = useState<Multiplicity>('0..*');
+  const [editingRelId, setEditingRelId] = useState<string | null>(null);
+  const [editingClassId, setEditingClassId] = useState<string | null>(null);
+  const [editingClassName, setEditingClassName] = useState('');
 
   const activeClassId =
     data.classes.find((c) => c.id === selectedClassId)?.id ?? data.classes[0]?.id ?? '';
@@ -177,23 +180,63 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
 
   const addRelationship = () => {
     if (!relSourceId || !relTargetId || relSourceId === relTargetId) return;
-    onChange({
-      ...data,
-      relationships: [
-        ...data.relationships,
-        {
-          id: createId('clsrel'),
-          kind: relKind,
-          sourceClassId: relSourceId,
-          targetClassId: relTargetId,
-          sourceMultiplicity:
-            relKind === 'generalization' || relKind === 'dependency' ? '' : srcMult,
-          targetMultiplicity:
-            relKind === 'generalization' || relKind === 'dependency' ? '' : tgtMult,
-        },
-      ],
-    });
+    const payload = {
+      kind: relKind,
+      sourceClassId: relSourceId,
+      targetClassId: relTargetId,
+      sourceMultiplicity:
+        relKind === 'generalization' || relKind === 'dependency' ? ('' as Multiplicity) : srcMult,
+      targetMultiplicity:
+        relKind === 'generalization' || relKind === 'dependency' ? ('' as Multiplicity) : tgtMult,
+    };
+    if (editingRelId) {
+      onChange({
+        ...data,
+        relationships: data.relationships.map((r) =>
+          r.id === editingRelId ? { ...r, ...payload } : r,
+        ),
+      });
+      setEditingRelId(null);
+    } else {
+      onChange({
+        ...data,
+        relationships: [
+          ...data.relationships,
+          { id: createId('clsrel'), ...payload },
+        ],
+      });
+    }
+    setRelSourceId('');
+    setRelTargetId('');
   };
+
+  const startEditRelationship = (relId: string) => {
+    const found = data.relationships.find((r) => r.id === relId);
+    if (!found) return;
+    setEditingRelId(found.id);
+    setRelSourceId(found.sourceClassId);
+    setRelTargetId(found.targetClassId);
+    setRelKind(found.kind);
+    setSrcMult(found.sourceMultiplicity || '1');
+    setTgtMult(found.targetMultiplicity || '0..*');
+  };
+
+  const cancelEditRelationship = () => {
+    setEditingRelId(null);
+    setRelSourceId('');
+    setRelTargetId('');
+  };
+
+  const relationLabel = (kind: ClassRelationKind) =>
+    kind === 'association'
+      ? 'Associação'
+      : kind === 'aggregation'
+      ? 'Agregação'
+      : kind === 'composition'
+      ? 'Composição'
+      : kind === 'generalization'
+      ? 'Herança'
+      : 'Dependência';
 
   return (
     <div className="grid gap-5 lg:grid-cols-12 items-start">
@@ -284,28 +327,97 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
 
               {data.classes.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {data.classes.map((c) => (
-                    <span
-                      key={c.id}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold"
-                    >
-                      {c.name}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChange({
-                            classes: data.classes.filter((item) => item.id !== c.id),
-                            relationships: data.relationships.filter(
-                              (r) => r.sourceClassId !== c.id && r.targetClassId !== c.id,
-                            ),
-                          })
-                        }
-                        className="text-slate-400 hover:text-red-600"
+                  {data.classes.map((c) =>
+                    editingClassId === c.id ? (
+                      <span
+                        key={c.id}
+                        className="inline-flex items-center gap-1 rounded border border-[#9E1B22] bg-white px-2 py-0.5 text-xs"
                       >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </span>
-                  ))}
+                        <input
+                          type="text"
+                          value={editingClassName}
+                          onChange={(e) => setEditingClassName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && editingClassName.trim()) {
+                              e.preventDefault();
+                              onChange({
+                                ...data,
+                                classes: data.classes.map((item) =>
+                                  item.id === c.id
+                                    ? { ...item, name: editingClassName.trim() }
+                                    : item,
+                                ),
+                              });
+                              setEditingClassId(null);
+                            }
+                          }}
+                          className="w-24 text-xs focus:outline-none"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingClassName.trim()) {
+                              onChange({
+                                ...data,
+                                classes: data.classes.map((item) =>
+                                  item.id === c.id
+                                    ? { ...item, name: editingClassName.trim() }
+                                    : item,
+                                ),
+                              });
+                            }
+                            setEditingClassId(null);
+                          }}
+                          className="text-emerald-700"
+                          title="Salvar"
+                        >
+                          <Check className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingClassId(null)}
+                          className="text-slate-400"
+                          title="Cancelar"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ) : (
+                      <span
+                        key={c.id}
+                        className="inline-flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold"
+                      >
+                        {c.name}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingClassId(c.id);
+                            setEditingClassName(c.name);
+                          }}
+                          className="text-slate-400 hover:text-[#0F172A]"
+                          title="Editar nome da classe"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange({
+                              classes: data.classes.filter((item) => item.id !== c.id),
+                              relationships: data.relationships.filter(
+                                (r) => r.sourceClassId !== c.id && r.targetClassId !== c.id,
+                              ),
+                            })
+                          }
+                          className="text-slate-400 hover:text-red-600"
+                          title="Excluir classe"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ),
+                  )}
                 </div>
               )}
 
@@ -399,6 +511,144 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                       </button>
                     </div>
                   </div>
+
+                  {/* Lista editável de atributos e métodos da classe ativa */}
+                  {activeClass.attributes.length > 0 && (
+                    <div className="space-y-1 pt-1">
+                      <p className="text-[11px] font-bold text-[#64748B]">Atributos cadastrados</p>
+                      <ul className="space-y-1 max-h-32 overflow-y-auto">
+                        {activeClass.attributes.map((attr) => (
+                          <li
+                            key={attr.id}
+                            className="flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs"
+                          >
+                            <input
+                              type="text"
+                              value={attr.name}
+                              onChange={(e) =>
+                                onChange({
+                                  ...data,
+                                  classes: data.classes.map((c) =>
+                                    c.id === activeClass.id
+                                      ? {
+                                          ...c,
+                                          attributes: c.attributes.map((a) =>
+                                            a.id === attr.id ? { ...a, name: e.target.value } : a,
+                                          ),
+                                        }
+                                      : c,
+                                  ),
+                                })
+                              }
+                              className="flex-1 min-w-0 bg-transparent text-xs font-medium text-[#0F172A] focus:outline-none"
+                            />
+                            <select
+                              value={attr.type}
+                              onChange={(e) =>
+                                onChange({
+                                  ...data,
+                                  classes: data.classes.map((c) =>
+                                    c.id === activeClass.id
+                                      ? {
+                                          ...c,
+                                          attributes: c.attributes.map((a) =>
+                                            a.id === attr.id ? { ...a, type: e.target.value } : a,
+                                          ),
+                                        }
+                                      : c,
+                                  ),
+                                })
+                              }
+                              className="rounded border border-[#CBD5E1] bg-white px-1.5 py-0.5 text-[11px]"
+                            >
+                              {ATTRIBUTE_TYPES.map((t) => (
+                                <option key={t.value} value={t.value}>
+                                  {t.value}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange({
+                                  ...data,
+                                  classes: data.classes.map((c) =>
+                                    c.id === activeClass.id
+                                      ? {
+                                          ...c,
+                                          attributes: c.attributes.filter((a) => a.id !== attr.id),
+                                        }
+                                      : c,
+                                  ),
+                                })
+                              }
+                              className="text-slate-400 hover:text-red-600"
+                              title="Excluir atributo"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {activeClass.methods.length > 0 && (
+                    <div className="space-y-1 pt-1">
+                      <p className="text-[11px] font-bold text-[#64748B]">Ações cadastradas</p>
+                      <ul className="space-y-1 max-h-28 overflow-y-auto">
+                        {activeClass.methods.map((meth) => (
+                          <li
+                            key={meth.id}
+                            className="flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs"
+                          >
+                            <input
+                              type="text"
+                              value={meth.name}
+                              onChange={(e) =>
+                                onChange({
+                                  ...data,
+                                  classes: data.classes.map((c) =>
+                                    c.id === activeClass.id
+                                      ? {
+                                          ...c,
+                                          methods: c.methods.map((m) =>
+                                            m.id === meth.id
+                                              ? { ...m, name: e.target.value.replace(/\(\)$/, '') }
+                                              : m,
+                                          ),
+                                        }
+                                      : c,
+                                  ),
+                                })
+                              }
+                              className="flex-1 min-w-0 bg-transparent text-xs font-medium text-[#0F172A] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange({
+                                  ...data,
+                                  classes: data.classes.map((c) =>
+                                    c.id === activeClass.id
+                                      ? {
+                                          ...c,
+                                          methods: c.methods.filter((m) => m.id !== meth.id),
+                                        }
+                                      : c,
+                                  ),
+                                })
+                              }
+                              className="text-slate-400 hover:text-red-600"
+                              title="Excluir ação"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -479,14 +729,82 @@ export const Lab03ClassPage: React.FC<Lab03ClassPageProps> = ({
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={addRelationship}
-                    disabled={!relSourceId || !relTargetId}
-                    className="w-full rounded bg-[#9E1B22] py-2 text-xs font-semibold text-white disabled:opacity-40"
-                  >
-                    + Conectar Classes
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={addRelationship}
+                      disabled={!relSourceId || !relTargetId}
+                      className="flex-1 rounded bg-[#9E1B22] py-2 text-xs font-semibold text-white disabled:opacity-40"
+                    >
+                      {editingRelId ? 'Salvar alteração' : '+ Conectar Classes'}
+                    </button>
+                    {editingRelId && (
+                      <button
+                        type="button"
+                        onClick={cancelEditRelationship}
+                        className="rounded border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#475569]"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
+
+                  {data.relationships.length > 0 && (
+                    <ul className="space-y-1.5 max-h-40 overflow-y-auto pt-1">
+                      {data.relationships.map((rel) => {
+                        const srcName =
+                          data.classes.find((c) => c.id === rel.sourceClassId)?.name ?? '?';
+                        const tgtName =
+                          data.classes.find((c) => c.id === rel.targetClassId)?.name ?? '?';
+                        const multText =
+                          rel.kind !== 'generalization' && rel.kind !== 'dependency'
+                            ? ` (${rel.sourceMultiplicity || '1'} → ${rel.targetMultiplicity || '1'})`
+                            : '';
+                        return (
+                          <li
+                            key={rel.id}
+                            className={`flex items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-xs ${
+                              editingRelId === rel.id
+                                ? 'border-[#9E1B22] bg-[#FEF2F2]'
+                                : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                            }`}
+                          >
+                            <span className="truncate">
+                              <strong>{srcName}</strong> — {relationLabel(rel.kind)} —{' '}
+                              <strong>{tgtName}</strong>
+                              <span className="text-[#64748B]">{multText}</span>
+                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => startEditRelationship(rel.id)}
+                                className="text-slate-400 hover:text-[#0F172A]"
+                                title="Editar ligação"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (editingRelId === rel.id) cancelEditRelationship();
+                                  onChange({
+                                    ...data,
+                                    relationships: data.relationships.filter(
+                                      (r) => r.id !== rel.id,
+                                    ),
+                                  });
+                                }}
+                                className="text-slate-400 hover:text-red-600"
+                                title="Excluir ligação"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
 
                   {/* Guia rápido de Ligações e Multiplicidades */}
                   <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11.5px] text-[#334155] space-y-2.5">

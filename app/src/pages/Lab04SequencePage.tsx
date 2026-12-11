@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { SequenceSvg } from '../diagrams/SequenceSvg';
 import { createId } from '../storage/labStorage';
@@ -46,6 +46,7 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
   const [toId, setToId] = useState('');
   const [msgLabel, setMsgLabel] = useState('');
   const [msgType, setMsgType] = useState<SequenceMessageType>('sync');
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
 
   const featureName = data.featureName || defaultFeatureName;
 
@@ -94,14 +95,43 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
 
   const addMessage = () => {
     if (!fromId || !toId || !msgLabel.trim()) return;
-    onChange({
-      ...data,
-      featureName,
-      messages: [
-        ...data.messages,
-        { id: createId('seqm'), fromId, toId, label: msgLabel.trim(), type: msgType },
-      ],
-    });
+    const payload = {
+      fromId,
+      toId,
+      label: msgLabel.trim(),
+      type: msgType,
+    };
+    if (editingMsgId) {
+      onChange({
+        ...data,
+        featureName,
+        messages: data.messages.map((m) =>
+          m.id === editingMsgId ? { ...m, ...payload } : m,
+        ),
+      });
+      setEditingMsgId(null);
+    } else {
+      onChange({
+        ...data,
+        featureName,
+        messages: [...data.messages, { id: createId('seqm'), ...payload }],
+      });
+    }
+    setMsgLabel('');
+  };
+
+  const startEditMessage = (msgId: string) => {
+    const found = data.messages.find((m) => m.id === msgId);
+    if (!found) return;
+    setEditingMsgId(found.id);
+    setFromId(found.fromId);
+    setToId(found.toId);
+    setMsgLabel(found.label);
+    setMsgType(found.type);
+  };
+
+  const cancelEditMessage = () => {
+    setEditingMsgId(null);
     setMsgLabel('');
   };
 
@@ -375,8 +405,17 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                       disabled={!fromId || !toId || !msgLabel.trim()}
                       className="rounded bg-[#9E1B22] px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      {editingMsgId ? 'Salvar' : <Plus className="h-3.5 w-3.5" />}
                     </button>
+                    {editingMsgId && (
+                      <button
+                        type="button"
+                        onClick={cancelEditMessage}
+                        className="rounded border border-[#CBD5E1] bg-white px-2.5 py-2 text-xs font-semibold text-[#475569]"
+                      >
+                        Cancelar
+                      </button>
+                    )}
                   </div>
 
                   {data.messages.length > 0 && (
@@ -389,13 +428,25 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                         return (
                           <li
                             key={m.id}
-                            className="flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
+                            className={`flex items-center justify-between gap-2 rounded border px-2.5 py-1.5 text-xs ${
+                              editingMsgId === m.id
+                                ? 'border-[#9E1B22] bg-[#FEF2F2]'
+                                : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                            }`}
                           >
                             <span className="truncate">
                               <strong className="font-mono text-[#9E1B22] mr-1">{idx + 1}.</strong>
                               {fromName} → {toName}: <strong>{m.label}</strong>
                             </span>
                             <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => startEditMessage(m.id)}
+                                className="p-0.5 text-slate-400 hover:text-[#0F172A]"
+                                title="Editar mensagem"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => moveMessage(idx, -1)}
@@ -414,13 +465,15 @@ export const Lab04SequencePage: React.FC<Lab04SequencePageProps> = ({
                               </button>
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  if (editingMsgId === m.id) cancelEditMessage();
                                   onChange({
                                     ...data,
                                     messages: data.messages.filter((item) => item.id !== m.id),
-                                  })
-                                }
+                                  });
+                                }}
                                 className="p-0.5 text-slate-400 hover:text-red-600"
+                                title="Excluir mensagem"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { DiagramViewport } from '../components/DiagramViewport';
 import { UseCaseSvg } from '../diagrams/UseCaseSvg';
 import { createId } from '../storage/labStorage';
@@ -53,6 +53,11 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
   const [relSourceId, setRelSourceId] = useState('');
   const [relTargetId, setRelTargetId] = useState('');
   const [relCondition, setRelCondition] = useState('');
+  const [editingRelId, setEditingRelId] = useState<string | null>(null);
+  const [editingActorId, setEditingActorId] = useState<string | null>(null);
+  const [editingActorName, setEditingActorName] = useState('');
+  const [editingUcId, setEditingUcId] = useState<string | null>(null);
+  const [editingUcName, setEditingUcName] = useState('');
 
   const loadExample = () => {
     const a1 = createId('act');
@@ -119,19 +124,46 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
 
   const addRelationship = () => {
     if (!relSourceId || !relTargetId || relSourceId === relTargetId) return;
-    onChange({
-      ...data,
-      relationships: [
-        ...data.relationships,
-        {
-          id: createId('ucrel'),
-          type: relType,
-          sourceId: relSourceId,
-          targetId: relTargetId,
-          condition: relType === 'extend' ? relCondition.trim() || undefined : undefined,
-        },
-      ],
-    });
+    const payload = {
+      type: relType,
+      sourceId: relSourceId,
+      targetId: relTargetId,
+      condition: relType === 'extend' ? relCondition.trim() || undefined : undefined,
+    };
+    if (editingRelId) {
+      onChange({
+        ...data,
+        relationships: data.relationships.map((r) =>
+          r.id === editingRelId ? { ...r, ...payload } : r,
+        ),
+      });
+      setEditingRelId(null);
+    } else {
+      onChange({
+        ...data,
+        relationships: [
+          ...data.relationships,
+          { id: createId('ucrel'), ...payload },
+        ],
+      });
+    }
+    setRelSourceId('');
+    setRelTargetId('');
+    setRelCondition('');
+  };
+
+  const startEditRelationship = (relId: string) => {
+    const found = data.relationships.find((r) => r.id === relId);
+    if (!found) return;
+    setEditingRelId(found.id);
+    setRelType(found.type);
+    setRelSourceId(found.sourceId);
+    setRelTargetId(found.targetId);
+    setRelCondition(found.condition ?? '');
+  };
+
+  const cancelEditRelationship = () => {
+    setEditingRelId(null);
     setRelSourceId('');
     setRelTargetId('');
     setRelCondition('');
@@ -227,16 +259,86 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                   {data.actors.map((a) => (
                     <li
                       key={a.id}
-                      className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold"
+                      className="flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold"
                     >
-                      <span>{a.name}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeActor(a.id)}
-                        className="text-slate-400 hover:text-red-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {editingActorId === a.id ? (
+                        <>
+                          <input
+                            type="text"
+                            value={editingActorName}
+                            onChange={(e) => setEditingActorName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && editingActorName.trim()) {
+                                e.preventDefault();
+                                onChange({
+                                  ...data,
+                                  actors: data.actors.map((item) =>
+                                    item.id === a.id
+                                      ? { ...item, name: editingActorName.trim() }
+                                      : item,
+                                  ),
+                                });
+                                setEditingActorId(null);
+                              }
+                            }}
+                            className="flex-1 bg-white rounded border border-[#CBD5E1] px-2 py-0.5 text-xs font-medium"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingActorName.trim()) {
+                                onChange({
+                                  ...data,
+                                  actors: data.actors.map((item) =>
+                                    item.id === a.id
+                                      ? { ...item, name: editingActorName.trim() }
+                                      : item,
+                                  ),
+                                });
+                              }
+                              setEditingActorId(null);
+                            }}
+                            className="text-emerald-700"
+                            title="Salvar"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingActorId(null)}
+                            className="text-slate-400"
+                            title="Cancelar"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span>{a.name}</span>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingActorId(a.id);
+                                setEditingActorName(a.name);
+                              }}
+                              className="text-slate-400 hover:text-[#0F172A]"
+                              title="Editar ator"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeActor(a.id)}
+                              className="text-slate-400 hover:text-red-600"
+                              title="Excluir ator"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -351,34 +453,100 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                   {data.useCases.map((uc) => (
                     <li
                       key={uc.id}
-                      className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs"
                     >
-                      <span className="truncate">
-                        <strong>{uc.name}</strong>{' '}
-                        <span className="text-[#64748B]">
-                          (
-                          {uc.actorIds
-                            .map((aid) => data.actors.find((a) => a.id === aid)?.name)
-                            .filter(Boolean)
-                            .join(', ')}
-                          )
-                        </span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onChange({
-                            ...data,
-                            useCases: data.useCases.filter((u) => u.id !== uc.id),
-                            relationships: data.relationships.filter(
-                              (r) => r.sourceId !== uc.id && r.targetId !== uc.id,
-                            ),
-                          })
-                        }
-                        className="text-slate-400 hover:text-red-600 shrink-0"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {editingUcId === uc.id ? (
+                        <>
+                          <input
+                            type="text"
+                            value={editingUcName}
+                            onChange={(e) => setEditingUcName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && editingUcName.trim()) {
+                                e.preventDefault();
+                                onChange({
+                                  ...data,
+                                  useCases: data.useCases.map((u) =>
+                                    u.id === uc.id ? { ...u, name: editingUcName.trim() } : u,
+                                  ),
+                                });
+                                setEditingUcId(null);
+                              }
+                            }}
+                            className="flex-1 bg-white rounded border border-[#CBD5E1] px-2 py-0.5 text-xs font-medium"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingUcName.trim()) {
+                                onChange({
+                                  ...data,
+                                  useCases: data.useCases.map((u) =>
+                                    u.id === uc.id ? { ...u, name: editingUcName.trim() } : u,
+                                  ),
+                                });
+                              }
+                              setEditingUcId(null);
+                            }}
+                            className="text-emerald-700"
+                            title="Salvar"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingUcId(null)}
+                            className="text-slate-400"
+                            title="Cancelar"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="truncate">
+                            <strong>{uc.name}</strong>{' '}
+                            <span className="text-[#64748B]">
+                              (
+                              {uc.actorIds
+                                .map((aid) => data.actors.find((a) => a.id === aid)?.name)
+                                .filter(Boolean)
+                                .join(', ')}
+                              )
+                            </span>
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingUcId(uc.id);
+                                setEditingUcName(uc.name);
+                              }}
+                              className="text-slate-400 hover:text-[#0F172A]"
+                              title="Editar caso de uso"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onChange({
+                                  ...data,
+                                  useCases: data.useCases.filter((u) => u.id !== uc.id),
+                                  relationships: data.relationships.filter(
+                                    (r) => r.sourceId !== uc.id && r.targetId !== uc.id,
+                                  ),
+                                })
+                              }
+                              className="text-slate-400 hover:text-red-600"
+                              title="Excluir caso de uso"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -460,14 +628,25 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                     />
                   )}
 
-                  <button
-                    type="button"
-                    onClick={addRelationship}
-                    disabled={!relSourceId || !relTargetId}
-                    className="w-full rounded bg-[#0F172A] py-2 text-xs font-semibold text-white disabled:opacity-40"
-                  >
-                    + Conectar
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={addRelationship}
+                      disabled={!relSourceId || !relTargetId}
+                      className="flex-1 rounded bg-[#0F172A] py-2 text-xs font-semibold text-white disabled:opacity-40"
+                    >
+                      {editingRelId ? 'Salvar alteração' : '+ Conectar'}
+                    </button>
+                    {editingRelId && (
+                      <button
+                        type="button"
+                        onClick={cancelEditRelationship}
+                        className="rounded border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#475569]"
+                      >
+                        Cancelar
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
 
@@ -480,23 +659,39 @@ export const Lab01UseCasePage: React.FC<Lab01UseCasePageProps> = ({
                     return (
                       <li
                         key={rel.id}
-                        className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs"
+                        className={`flex items-center justify-between gap-2 rounded border px-2.5 py-1 text-xs ${
+                          editingRelId === rel.id
+                            ? 'border-[#9E1B22] bg-[#FEF2F2]'
+                            : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                        }`}
                       >
                         <span className="truncate">
                           {s} → <strong className="text-[#9E1B22]">«{rel.type}»</strong> → {t}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onChange({
-                              ...data,
-                              relationships: data.relationships.filter((r) => r.id !== rel.id),
-                            })
-                          }
-                          className="text-slate-400 hover:text-red-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => startEditRelationship(rel.id)}
+                            className="text-slate-400 hover:text-[#0F172A]"
+                            title="Editar ligação"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingRelId === rel.id) cancelEditRelationship();
+                              onChange({
+                                ...data,
+                                relationships: data.relationships.filter((r) => r.id !== rel.id),
+                              });
+                            }}
+                            className="text-slate-400 hover:text-red-600"
+                            title="Excluir ligação"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </li>
                     );
                   })}
